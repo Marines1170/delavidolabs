@@ -18,6 +18,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Build static site with decoded images
+        run: |
+          mkdir -p _site
+          cp -r index.html privacy.html support.html assets robots.txt sitemap.xml README.md CNAME .nojekyll _site/
+          if [ -d _b64 ]; then
+            find _b64 -type f -name '*.b64' | while read -r f; do
+              rel="${f#_b64/}"
+              out="_site/${rel%.b64}"
+              mkdir -p "$(dirname "$out")"
+              base64 -d "$f" > "$out"
+            done
+          fi
+          ls -laR _site
       - name: Setup Pages
         uses: actions/configure-pages@v5
         with:
@@ -31,7 +44,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
