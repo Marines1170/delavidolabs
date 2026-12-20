@@ -1,2 +1,5 @@
-# delavidolabs
-Delavido Labs — Wonder Row beta
+# Delavido Labs
+
+Wonder Row beta by Delavido Labs.
+
+Live site: https://delavidolabs.com/
