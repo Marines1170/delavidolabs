@@ -22,6 +22,9 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html privacy.html support.html assets robots.txt sitemap.xml README.md CNAME .nojekyll favicon.ico favicon.svg favicon-16x16.png favicon-32x32.png apple-touch-icon.png _site/
+          if [ -d beta ]; then
+            cp -r beta _site/
+          fi
           if [ -d _b64 ]; then
             find _b64 -type f -name '*.b64' | while read -r f; do
               rel="${f#_b64/}"
