@@ -26,12 +26,14 @@ h3{font-family:Poppins,Nunito,sans-serif;font-weight:600;font-size:1.15rem;margi
 .section{padding:26px 0 48px}
 .section-title{text-align:center;margin-bottom:22px}
 .games{display:grid;grid-template-columns:1fr;gap:20px}
-@media (min-width:760px){.games{grid-template-columns:1fr 1fr;gap:26px}}
-.game{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 24px 26px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.30)}
+@media (min-width:720px){.games{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}}
+@media (min-width:1040px){.games{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}}
+.game{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02)),var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px 20px 26px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.30);min-width:0}
 .game::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--stripe)}
 .game.tt{--stripe:linear-gradient(90deg,#b8ff2c,#ff3ed6,#00f5d4,#ffe033)}
 .game.rrr{--stripe:linear-gradient(90deg,#1fc8f0,#ffd21f,#ff6b5e)}
-.game .icon{width:132px;height:132px;border-radius:30px;margin-bottom:18px;box-shadow:0 14px 34px rgba(0,0,0,.40)}
+.game.arq{--stripe:linear-gradient(90deg,#ff6b5e,#ffd21f,#7ed6ff,#6ee7a8)}
+.game .icon{width:132px;height:132px;border-radius:30px;margin-bottom:18px;box-shadow:0 14px 34px rgba(0,0,0,.40);object-fit:cover;background:#0b1026}
 .game h3{font-size:1.6rem;font-weight:700;margin:0 0 6px}
 .game .tag{color:var(--accent2);font-weight:800;font-size:1.05rem;margin:0 0 10px}
 .game p.desc{color:var(--muted);margin:0 0 18px;max-width:380px}
@@ -41,8 +43,10 @@ h3{font-family:Poppins,Nunito,sans-serif;font-weight:600;font-size:1.15rem;margi
 .btn:hover{text-decoration:none;transform:translateY(-2px);box-shadow:0 14px 30px rgba(255,210,31,.35)}
 .btn.alt{background:linear-gradient(180deg,#5fdcff,#1fc8f0);box-shadow:0 10px 24px rgba(31,200,240,.25)}
 .btn.alt:hover{box-shadow:0 14px 30px rgba(31,200,240,.35)}
+.btn.arq-btn{background:linear-gradient(180deg,#ff8a7a,#ff6b5e);color:#fff;box-shadow:0 10px 24px rgba(255,107,94,.28)}
+.btn.arq-btn:hover{box-shadow:0 14px 30px rgba(255,107,94,.38)}
 .game .btn{margin-top:auto}
-.game .url{display:block;margin-top:12px;font-size:.88rem;color:var(--muted)}
+.game .url{display:block;margin-top:12px;font-size:.88rem;color:var(--muted);overflow-wrap:anywhere}
 .note{margin:30px auto 0;max-width:720px;text-align:center;color:var(--muted);font-size:.95rem;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
 .doc{padding:30px 0 50px}
 .doc .panel{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02)),var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,4vw,40px)}
