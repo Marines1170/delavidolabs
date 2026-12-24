@@ -10,7 +10,8 @@ img,svg{max-width:100%}
 .sky-sun{background:radial-gradient(circle at 35% 35%,#fff7c2,#ffe08a 55%,#ffd36a);border-radius:50%;width:120px;height:120px;position:absolute;top:-30px;left:8%;box-shadow:0 0 40px #ffe08ab3}
 .sky-star{clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);background:#fff6c8;position:absolute}
 .app-shell{z-index:1;flex-direction:column;gap:10px;max-width:720px;min-height:100dvh;margin:0 auto;padding:12px 10px 18px;padding-top:max(12px, env(safe-area-inset-top, 0px));padding-bottom:max(18px, env(safe-area-inset-bottom, 0px));display:flex;position:relative}
-.hud{background:#ffffffeb;border:3px solid #fff;border-radius:22px;justify-content:space-between;align-items:center;gap:6px;min-height:56px;padding:6px 8px;display:flex;box-shadow:0 8px #ff8c5a29}
+.hud{background:#ffffffeb;border:3px solid #fff;border-radius:22px;justify-content:space-between;align-items:center;gap:6px;min-height:56px;padding:6px 8px;display:flex;box-shadow:0 8px #ff8c5a29;position:sticky;top:0;z-index:40}
+.home-btn{font-size:1.35rem;z-index:41}
 .hud-brand{align-items:center;gap:8px;min-width:0;display:flex}
 .hud-brand strong{white-space:nowrap;font-size:.92rem}
 .beta-badge{color:#fff;letter-spacing:.06em;background:#ff4d6d;border-radius:999px;justify-content:center;align-items:center;min-width:52px;min-height:28px;padding:2px 8px;font-size:.78rem;display:inline-flex}
@@ -27,6 +28,11 @@ img,svg{max-width:100%}
 .title-parade{justify-content:center;gap:2px;min-height:78px;margin-top:8px;display:flex;flex-wrap:wrap}
 .level-toggle,.case-toggle,.cast-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px auto 8px}
 .cast-toggle,.case-toggle{display:flex;justify-content:center}
+.case-toggle-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;margin:2px auto 6px}
+.case-toggle-label,.mode-prompt{margin:0;text-align:center;color:#3d4f86;font-size:1.05rem}
+.mode-prompt{background:#fffffff0;border:3px solid #fff;border-radius:18px;padding:8px 12px}
+.count-emojis{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:100%;padding:4px 6px 2px}
+.count-emoji{font-size:1.45rem;line-height:1.15}
 .level-toggle button,.cast-toggle button,.case-toggle button{color:#5a4a78;background:#fff;border:3px solid #fff;border-radius:18px;min-height:52px;padding:8px 12px;box-shadow:0 5px #465a8c1f}
 .level-toggle button{flex-direction:column;display:flex;align-items:center;justify-content:center}
 .level-toggle button strong{font-size:.82rem}
@@ -88,7 +94,7 @@ img,svg{max-width:100%}
 .play-pause{color:#fff;background:#ff5d8f;width:min(100%,240px);margin:0 auto}
 .parade-controls .play-pause{width:auto;min-width:132px;margin:0}
 .parade-track{flex-wrap:wrap;justify-content:center;gap:4px;display:flex}
-.parade-dot{color:#fff;opacity:.55;border-radius:10px;place-items:center;width:28px;height:28px;font-size:.75rem;display:grid}
+.parade-dot{color:#fff;opacity:.55;border:0;border-radius:10px;place-items:center;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;font-size:.75rem;display:grid}
 .parade-dot.is-now,.parade-dot.is-done{opacity:1}
 .win-bar{flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:8px;display:flex}
 .win-arrow{width:min(100%,220px);min-height:88px;font-size:2.6rem;color:#1d3b12;background:linear-gradient(#b6f08a,#7ed957)}
@@ -115,7 +121,7 @@ img,svg{max-width:100%}
 .part-btn.is-on{border-color:#3d8bff;background:#e4f1ff}
 .part-btn:disabled{opacity:.45}
 .parent-gate,.parent-progress{background:#fffffff5;border:4px solid #fff;border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.gate-overlay{position:fixed;inset:0;background:#2b214099;z-index:20;display:grid;place-items:center;padding:16px}
+.gate-overlay{position:fixed;inset:0;background:#2b214099;z-index:20;display:grid;place-items:center;padding:16px;padding-top:max(88px, calc(env(safe-area-inset-top, 0px) + 72px))}
 .gate-card{background:#fff;border-radius:24px;padding:18px;max-width:340px;width:100%;text-align:center}
 .gate-card input{width:100%;min-height:52px;border-radius:16px;border:3px solid #d7e7f5;padding:0 12px;margin:8px 0;text-align:center;font-size:1.4rem}
 .progress-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
