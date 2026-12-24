@@ -43,15 +43,24 @@
       </div>
     </header>
 
-    <div class="ability-dock" id="ability-dock" hidden>
-      <button class="ability-btn bomb" id="btn-bomb" type="button" aria-label="Mega-Bomb">💥<span>Bomb</span><b id="bomb-count">1</b></button>
-      <button class="ability-btn slow" id="btn-slow" type="button" aria-label="Time-Slow Pulse">⏱<span>Slow</span><b id="slow-count">1</b></button>
+    <div class="control-hint" id="control-hint" hidden>Use the bottom strip to steer and fire</div>
+
+    <div class="control-strip" id="control-strip" hidden>
+      <div class="strip-steer">
+        <div class="joy-pad" id="joy-pad" aria-label="Steering pad">
+          <div class="joy-knob" id="joy-knob"></div>
+        </div>
+        <div class="strip-arrows">
+          <button class="steer-btn" id="btn-left" type="button" aria-label="Steer left">◀</button>
+          <button class="steer-btn" id="btn-right" type="button" aria-label="Steer right">▶</button>
+        </div>
+      </div>
+      <div class="strip-abilities">
+        <button class="ability-btn bomb" id="btn-bomb" type="button" aria-label="Mega-Bomb">💥<span>Bomb</span><b id="bomb-count">1</b></button>
+        <button class="ability-btn slow" id="btn-slow" type="button" aria-label="Time-Slow Pulse">⏱<span>Slow</span><b id="slow-count">1</b></button>
+      </div>
+      <button class="fire-btn" id="btn-fire" type="button" aria-label="Fire laser">🔥<span>FIRE LASER</span></button>
     </div>
-    <div class="steer-dock" id="steer-dock" hidden>
-      <button class="steer-btn" id="btn-left" type="button" aria-label="Steer left">◀</button>
-      <button class="steer-btn" id="btn-right" type="button" aria-label="Steer right">▶</button>
-    </div>
-    <div class="control-hint" id="control-hint" hidden>Drag anywhere to glide your ship</div>
 
     <div class="overlay" id="screen-menu">
       <div class="panel">

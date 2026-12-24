@@ -36,7 +36,7 @@
   const SPEED_MODES = ["relaxed", "normal", "fast"];
   const SPEED_LABELS = { relaxed: "Relaxed", normal: "Normal", fast: "Fast" };
   const SPEED_MULTIPLIERS = { relaxed: 0.68, normal: 1, fast: 1.38 };
-  const BASE_PACE = 0.67;
+  const BASE_PACE = 0.52;
   const TIME_SLOW_SCALE = 0.42;
   const TIME_SLOW_DURATION = 5;
   const BOMB_MAX = 3;
@@ -51,7 +51,8 @@
   const PITCH_SMOOTH = 9.4;
   const WAVE_NAMES = {
     1: "Asteroid Ambush",
-    2: "Meteor Crossfire"
+    2: "Meteor Crossfire",
+    3: "360° Asteroid Core"
   };
   const UI_COPY = {
     continue: "Continue",
@@ -442,6 +443,55 @@
     ];
   }
 
+  function placeClassicShip(game) {
+    game.arena = "classic360";
+    game.ship.x = game.w / 2;
+    game.ship.y = game.h * 0.46;
+    game.ship.tx = game.ship.x;
+    game.ship.ty = game.ship.y;
+    game.ship.heading = 0;
+    game.ship.bank = 0;
+  }
+
+  function spawnShowcaseLevel3(game) {
+    const w = game.w;
+    const h = game.h;
+    placeClassicShip(game);
+    for (let i = 0; i < 10; i += 1) {
+      const a = (Math.PI * 2 * i) / 10;
+      const edgeX = w * 0.5 + Math.cos(a) * (w * 0.52);
+      const edgeY = h * 0.46 + Math.sin(a) * (h * 0.42);
+      spawnCrystal(game, {
+        x: clamp(edgeX, 18, w - 18),
+        y: clamp(edgeY, 70, h - 150),
+        vx: -Math.cos(a) * 34 + Math.sin(a) * 10,
+        vy: -Math.sin(a) * 28,
+        hp: i % 4 === 0 ? 4 : 2,
+        color: crystalColor(i),
+        r: 15 + (i % 3) * 3,
+        heavy: i % 4 === 0,
+        gravity: i === 0,
+        armored: i % 4 === 0,
+        split: i % 4 === 0,
+        spinSpeed: 2.2
+      });
+    }
+    for (let i = 0; i < 4; i += 1) {
+      const a = (Math.PI * 2 * i) / 4 + 0.4;
+      spawnInvader(game, {
+        kind: i % 2 ? "scout" : "grunt",
+        x: clamp(w * 0.5 + Math.cos(a) * (w * 0.42), 24, w - 24),
+        y: clamp(h * 0.46 + Math.sin(a) * (h * 0.28), 80, h - 180),
+        vy: 6,
+        phase: i
+      });
+    }
+    game.scriptedDrops = [
+      { t: 2.8, kind: "homing", x: w * 0.5 },
+      { t: 6.2, kind: "rail", x: w * 0.42 }
+    ];
+  }
+
   function spawnWave(game) {
     const rng = game.rng;
     const wave = game.wave;
@@ -457,11 +507,14 @@
     game.waveCleared = false;
     game.scriptedDrops = [];
     game.waveTitle = waveName(wave);
+    game.arena = "lanes";
     const boss = isBossWave(wave);
     if (wave === 1 && game.mode !== "daily") {
       spawnShowcaseLevel1(game);
     } else if (wave === 2 && game.mode !== "daily") {
       spawnShowcaseLevel2(game);
+    } else if (wave === 3 && game.mode !== "daily") {
+      spawnShowcaseLevel3(game);
     } else {
       const rows = boss ? 2 : 2 + Math.min(3, Math.floor((wave - 1) / 8));
       const cols = 5 + (wave > 12 ? 1 : 0);
@@ -542,6 +595,8 @@
       speedMode: normalizeSpeedMode(opts.speedMode),
       autoFire: opts.autoFire == null ? true : !!opts.autoFire,
       throttleFire: false,
+      manualFire: false,
+      arena: "lanes",
       flash: 0,
       debris: [],
       missiles: [],
@@ -553,6 +608,7 @@
         tx: (opts.w || WORLD_W) / 2,
         ty: (opts.h || WORLD_H) - 86,
         bank: 0,
+        heading: 0,
         warp: 0,
         dragging: false
       },
@@ -722,7 +778,7 @@
   function explodeAt(game, x, y, color, scale) {
     const s = scale || 1;
     game.flash = Math.max(game.flash, 0.12 * s);
-    game.shake = Math.max(game.shake, 12 * s);
+    game.shake = 0;
     game.rings.push({ x: x, y: y, r: 6, max: 42 * s, life: 0.28, color: "flash" });
     game.rings.push({ x: x, y: y, r: 10, max: 78 * s, life: 0.38, color: color || "cyan" });
     game.rings.push({ x: x, y: y, r: 16, max: 118 * s, life: 0.5, color: "gold" });
@@ -893,7 +949,7 @@
     crystal.alive = false;
     let hits = 0;
     let chainedCount = 0;
-    game.shake = Math.max(game.shake, chained ? 14 : 20);
+    game.shake = 0;
     game.hitStop = Math.max(game.hitStop, 0.06);
     game.rings.push({ x: crystal.x, y: crystal.y, r: 8, max: SHOCKWAVE_RADIUS, life: 0.38, color: crystal.color });
     explodeAt(game, crystal.x, crystal.y, crystal.color, crystal.heavy || crystal.gravity ? 1.45 : 1.15);
@@ -992,7 +1048,7 @@
       explodeAt(game, boss.x, boss.y, "gold", 2.2);
       explodeAt(game, boss.x - 28, boss.y - 12, "purple", 1.4);
       explodeAt(game, boss.x + 26, boss.y + 10, "cyan", 1.4);
-      game.shake = 22;
+      game.shake = 0;
       popup(game, boss.x, boss.y - 28, "BOSS FIREWORKS!", "#ffd21f");
       game.events.push({ type: "boss-down", x: boss.x, y: boss.y });
     }
@@ -1003,13 +1059,16 @@
     const boosted = game.spreadTimer > 0;
     const spread = boosted || game.multiplier >= 8 ? 4 : game.multiplier >= 4 ? 3 : 2;
     const offsets = spread === 2 ? [-7, 7] : spread === 3 ? [-12, 0, 12] : [-16, -6, 6, 16];
+    const heading = game.arena === "classic360" ? (ship.heading || 0) : 0;
     offsets.forEach(function (ox, i) {
-      const angle = spread === 2 ? 0 : (i - (spread - 1) / 2) * 0.1;
+      const fan = spread === 2 ? 0 : (i - (spread - 1) / 2) * 0.1;
+      const angle = heading + fan;
+      const side = game.arena === "classic360" ? ox * 0.35 : ox;
       game.bullets.push({
-        x: ship.x + ox,
-        y: ship.y - 18,
-        vx: Math.sin(angle) * 520,
-        vy: -720,
+        x: ship.x + Math.cos(heading) * side,
+        y: ship.y + Math.sin(heading) * side - (game.arena === "classic360" ? 0 : 18),
+        vx: Math.sin(angle) * 720,
+        vy: -Math.cos(angle) * 720,
         r: 3.4,
         alive: true
       });
@@ -1019,16 +1078,17 @@
 
   function fireNova(game) {
     const ship = game.ship;
+    const heading = game.arena === "classic360" ? (ship.heading || 0) : 0;
     game.bullets.push({
-      x: ship.x,
-      y: ship.y - 22,
-      vx: 0,
-      vy: -640,
+      x: ship.x + Math.sin(heading) * 22,
+      y: ship.y - Math.cos(heading) * 22,
+      vx: Math.sin(heading) * 640,
+      vy: -Math.cos(heading) * 640,
       r: 16,
       nova: true,
       alive: true
     });
-    game.shake = Math.max(game.shake, 12);
+    game.shake = 0;
     game.events.push({ type: "nova" });
   }
 
@@ -1096,7 +1156,7 @@
     if (!game || game.bombs <= 0 || game.status !== "playing") return false;
     game.bombs -= 1;
     game.flash = 0.32;
-    game.shake = 24;
+    game.shake = 0;
     game.hitStop = 0.08;
     explodeAt(game, game.w / 2, game.h * 0.38, "gold", 2.4);
     game.enemyShots.forEach(function (s) { s.alive = false; });
@@ -1156,6 +1216,26 @@
   function applyInput(game, input, dt) {
     const ship = game.ship;
     const inp = input || {};
+    if (game.arena === "classic360") {
+      ship.x = game.w / 2;
+      ship.y = game.h * 0.46;
+      ship.tx = ship.x;
+      ship.ty = ship.y;
+      if (inp.aimX != null && inp.aimY != null) {
+        ship.heading = Math.atan2(inp.aimX - ship.x, ship.y - inp.aimY);
+      }
+      if (inp.left) ship.heading -= 2.6 * dt;
+      if (inp.right) ship.heading += 2.6 * dt;
+      if (inp.tiltHeading != null) {
+        const target = inp.tiltHeading;
+        let delta = target - ship.heading;
+        while (delta > Math.PI) delta -= Math.PI * 2;
+        while (delta < -Math.PI) delta += Math.PI * 2;
+        ship.heading += delta * (1 - Math.exp(-8 * dt));
+      }
+      ship.bank = 0;
+      return;
+    }
     if (inp.warpX != null) {
       ship.tx = nearestLaneX(clamp(inp.warpX, 22, game.w - 22), game.w);
       ship.warp = 0.42;
@@ -1199,7 +1279,7 @@
     }
     game.time += dt;
     game.waveTime += dt;
-    if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 22);
+    game.shake = 0;
     if (game.comboTimer > 0) {
       game.comboTimer -= dt;
       if (game.comboTimer <= 0) game.combo = 0;
@@ -1226,7 +1306,7 @@
     }
 
     game.fireCd -= dt;
-    const canFire = game.autoFire !== false || game.throttleFire;
+    const canFire = game.autoFire !== false || game.throttleFire || game.manualFire;
     if (game.fireCd <= 0 && canFire) {
       firePlasma(game);
       if (game.homingTimer > 0) fireHoming(game);
@@ -1320,15 +1400,22 @@
       c.y += c.vy * wdt;
       c.spin += wdt * (c.spinSpeed || 2.4);
       if (c.gravity) c.pull = 0.55 + Math.sin(game.time * 4) * 0.25;
-      if (c.x < c.r || c.x > game.w - c.r) c.vx *= -1;
-      const floor = Math.min(game.h * 0.58, game.ship.y - 120);
-      if (c.y < 78) {
-        c.y = 78;
-        c.vy = Math.abs(c.vy);
-      }
-      if (c.y > floor) {
-        c.y = floor;
-        c.vy = -Math.abs(c.vy);
+      if (game.arena === "classic360") {
+        if (c.x < -c.r) c.x = game.w + c.r;
+        if (c.x > game.w + c.r) c.x = -c.r;
+        if (c.y < 56) c.y = game.h - 140;
+        if (c.y > game.h - 140) c.y = 56;
+      } else {
+        if (c.x < c.r || c.x > game.w - c.r) c.vx *= -1;
+        const floor = Math.min(game.h * 0.58, game.ship.y - 120);
+        if (c.y < 78) {
+          c.y = 78;
+          c.vy = Math.abs(c.vy);
+        }
+        if (c.y > floor) {
+          c.y = floor;
+          c.vy = -Math.abs(c.vy);
+        }
       }
     });
 
@@ -1349,7 +1436,7 @@
           popup(game, inv.x, inv.y - 16, "ROCK SMASH! +" + gained, "#ffd21f");
           game.events.push({ type: "rock-smash", x: inv.x, y: inv.y, gained: gained });
           burst(game, inv.x, inv.y, "#ffd21f", 12);
-          game.shake = Math.max(game.shake, 8);
+          game.shake = 0;
           shard.alive = false;
         }
       });
@@ -1515,7 +1602,7 @@
   function hitShip(game) {
     if (game.barrier > 0) {
       game.barrier = 0;
-      game.shake = 14;
+      game.shake = 0;
       game.hitStop = 0.05;
       game.rings.push({ x: game.ship.x, y: game.ship.y, r: 16, max: 90, life: 0.35, color: "shield" });
       game.invaders.forEach(function (inv) {
@@ -1534,7 +1621,7 @@
       return;
     }
     game.shield -= 1;
-    game.shake = 16;
+    game.shake = 0;
     game.hitStop = 0.05;
     addOverdrive(game, -18);
     game.events.push({ type: "hurt" });
@@ -1649,6 +1736,8 @@
     fireHoming: fireHoming,
     fireRail: fireRail,
     POWERUP_KINDS: POWERUP_KINDS,
+    spawnShowcaseLevel3: spawnShowcaseLevel3,
+    placeClassicShip: placeClassicShip,
     SPEED_MODES: SPEED_MODES,
     SPEED_LABELS: SPEED_LABELS,
     SPEED_MULTIPLIERS: SPEED_MULTIPLIERS,

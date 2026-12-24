@@ -25,10 +25,14 @@
     recenter: document.getElementById("btn-recenter"),
     bomb: document.getElementById("btn-bomb"),
     slow: document.getElementById("btn-slow"),
+    fire: document.getElementById("btn-fire"),
     bombCount: document.getElementById("bomb-count"),
     slowCount: document.getElementById("slow-count"),
-    abilityDock: document.getElementById("ability-dock"),
-    steerDock: document.getElementById("steer-dock"),
+    strip: document.getElementById("control-strip"),
+    joyPad: document.getElementById("joy-pad"),
+    joyKnob: document.getElementById("joy-knob"),
+    leftBtn: document.getElementById("btn-left"),
+    rightBtn: document.getElementById("btn-right"),
     hint: document.getElementById("control-hint"),
     menu: document.getElementById("screen-menu"),
     waves: document.getElementById("screen-waves"),
@@ -93,6 +97,8 @@
   let hintShown = false;
   let holdLeft = false;
   let holdRight = false;
+  let holdFire = false;
+  const joy = { active: false, nx: 0, ny: 0 };
 
   audio.setEnabled(soundOn);
   els.sound.textContent = soundOn ? "🔊" : "🔇";
@@ -113,15 +119,17 @@
     show(els.over, name === "over");
     const playing = name === "play";
     els.pause.disabled = !playing && name !== "pause";
-    show(els.abilityDock, playing);
-    show(els.steerDock, playing && controlMode === "buttons");
+    document.getElementById("app").classList.toggle("playing", playing);
+    show(els.strip, playing);
     if (!playing) hideHint(true);
     refreshSettingsUi();
+    resize();
   }
 
   function resize() {
     viewW = Math.max(1, window.innerWidth);
-    viewH = Math.max(1, window.innerHeight);
+    const stripH = screen === "play" && els.strip && !els.strip.hidden ? els.strip.offsetHeight : 0;
+    viewH = Math.max(1, window.innerHeight - stripH);
     dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.floor(viewW * dpr);
     canvas.height = Math.floor(viewH * dpr);
@@ -167,7 +175,9 @@
     markSeg(document.getElementById("menu-autofire"), "data-autofire", autoFire ? "on" : "off");
     markSeg(document.getElementById("pause-autofire"), "data-autofire", autoFire ? "on" : "off");
     show(els.tiltHud, screen === "play" && controlMode === "tilt");
-    show(els.steerDock, screen === "play" && controlMode === "buttons");
+    const classic = game && game.arena === "classic360";
+    if (els.leftBtn) els.leftBtn.textContent = classic ? "↺" : "◀";
+    if (els.rightBtn) els.rightBtn.textContent = classic ? "↻" : "▶";
     if (game) {
       game.speedMode = speedMode;
       game.autoFire = autoFire;
@@ -296,7 +306,7 @@
       els.mult.textContent = "1×";
       return;
     }
-    if (g.mode === "sector") els.wave.textContent = (g.wave <= 2 ? "L" + g.wave + " " : "Wave " + g.wave + " / 50 · ") + (g.waveTitle || "");
+    if (g.mode === "sector") els.wave.textContent = (g.wave <= 3 ? "L" + g.wave + " " : "Wave " + g.wave + " / 50 · ") + (g.waveTitle || "");
     else if (g.mode === "daily") els.wave.textContent = "Daily " + g.date;
     else els.wave.textContent = "Wave " + g.wave + " · Endless";
     els.overdrive.style.width = Math.round(g.overdrive) + "%";
@@ -375,11 +385,9 @@
     hintShown = true;
     els.hint.hidden = false;
     els.hint.classList.remove("fade");
-    els.hint.textContent = controlMode === "tilt"
-      ? "Tilt to steer · tilt forward to fire"
-      : controlMode === "buttons"
-        ? "Hold ◀ ▶ to steer your ship"
-        : "Drag anywhere to glide your ship";
+    els.hint.textContent = game && game.arena === "classic360"
+      ? "Spin the left pad to aim · hold FIRE LASER"
+      : "Steer with the left pad · hold FIRE LASER";
     clearTimeout(hintTimer);
     hintTimer = setTimeout(function () { hideHint(false); }, 3000);
   }
@@ -400,12 +408,14 @@
     game.speedMode = speedMode;
     game.autoFire = autoFire;
     game.throttleFire = !autoFire && controlMode === "tilt" && tilt.firing;
+    game.manualFire = holdFire;
   }
 
   function startRun(mode, wave) {
     audio.ensure();
     const date = RRR.todayStamp();
     if (mode === "daily") RRR.recordDailyPlay(storage, date);
+    setScreen("play");
     game = RRR.createGame({
       mode: mode,
       wave: wave || 1,
@@ -418,8 +428,8 @@
       seed: mode === "daily" ? RRR.dailySeed(date) : undefined
     });
     game.best = best;
-    setScreen("play");
     persist();
+    refreshSettingsUi();
     updateHud();
     refreshStreak();
     showHint();
@@ -431,12 +441,13 @@
       setScreen("menu");
       return;
     }
+    setScreen("play");
     game = RRR.restoreGame(saved, { w: viewW, h: viewH, speedMode: speedMode });
     game.best = Math.max(best, saved.best || 0);
     game.status = "playing";
     game.paused = false;
     applyGameSettings();
-    setScreen("play");
+    refreshSettingsUi();
     updateHud();
   }
 
@@ -522,7 +533,7 @@
     const s = g.ship;
     ctx.save();
     ctx.translate(s.x, s.y);
-    ctx.rotate(s.bank);
+    ctx.rotate((g.arena === "classic360" ? (s.heading || 0) : 0) + s.bank);
     ctx.fillStyle = "#ffb703";
     ctx.beginPath();
     ctx.moveTo(-7, 16);
@@ -649,10 +660,7 @@
   function draw() {
     ctx.clearRect(0, 0, viewW, viewH);
     const g = game;
-    const shakeX = g && g.shake ? (Math.random() - 0.5) * g.shake : 0;
-    const shakeY = g && g.shake ? (Math.random() - 0.5) * g.shake : 0;
     ctx.save();
-    ctx.translate(shakeX, shakeY);
 
     stars.forEach(function (st) {
       st.y += st.z * 0.35;
@@ -818,15 +826,30 @@
 
   function currentInput() {
     const input = { left: keys.left || holdLeft, right: keys.right || holdRight };
-    if (pendingWarp != null) {
+    const classic = game && game.arena === "classic360";
+    if (joy.active) {
+      if (classic) {
+        input.aimX = (game ? game.ship.x : viewW / 2) + joy.nx * 90;
+        input.aimY = (game ? game.ship.y : viewH / 2) + joy.ny * 90;
+      } else {
+        input.x = 22 + ((joy.nx + 1) / 2) * (viewW - 44);
+      }
+      if (hintShown) hideHint(false);
+    } else if (pendingWarp != null) {
       input.warpX = pendingWarp;
       pendingWarp = null;
     } else if (pointer.down && pointer.moved) {
-      input.x = pointer.sx;
-      input.y = RRR.pointerShipTarget(pointer.sy, pointer.touch, viewH);
+      if (classic) {
+        input.aimX = pointer.sx;
+        input.aimY = pointer.sy;
+      } else {
+        input.x = pointer.sx;
+        input.y = RRR.pointerShipTarget(pointer.sy, pointer.touch, viewH);
+      }
       if (hintShown) hideHint(false);
     } else if (controlMode === "tilt" && !pointer.down) {
-      input.x = RRR.tiltToTargetX(tilt.smoothGamma, viewW);
+      if (classic) input.tiltHeading = Math.max(-1, Math.min(1, tilt.smoothGamma / 22)) * Math.PI;
+      else input.x = RRR.tiltToTargetX(tilt.smoothGamma, viewW);
     }
     return input;
   }
@@ -905,6 +928,32 @@
     }
     pointer.down = false;
     pointer.moved = false;
+  }
+
+  function setJoyFromEvent(ev) {
+    const rect = els.joyPad.getBoundingClientRect();
+    const src = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = src.clientX - cx;
+    let dy = src.clientY - cy;
+    const max = rect.width / 2 - 8;
+    const len = Math.hypot(dx, dy) || 1;
+    if (len > max) {
+      dx *= max / len;
+      dy *= max / len;
+    }
+    joy.active = true;
+    joy.nx = dx / max;
+    joy.ny = dy / max;
+    els.joyKnob.style.transform = "translate(" + dx + "px," + dy + "px)";
+  }
+
+  function resetJoy() {
+    joy.active = false;
+    joy.nx = 0;
+    joy.ny = 0;
+    if (els.joyKnob) els.joyKnob.style.transform = "translate(0px,0px)";
   }
 
   function bindHold(btn, setter) {
@@ -994,6 +1043,22 @@
     });
     bindHold(document.getElementById("btn-left"), function (on) { holdLeft = on; });
     bindHold(document.getElementById("btn-right"), function (on) { holdRight = on; });
+    bindHold(els.fire, function (on) {
+      holdFire = on;
+      els.fire.classList.toggle("held", on);
+    });
+    els.joyPad.addEventListener("pointerdown", function (ev) {
+      els.joyPad.setPointerCapture(ev.pointerId);
+      setJoyFromEvent(ev);
+      if (ev.cancelable) ev.preventDefault();
+    });
+    els.joyPad.addEventListener("pointermove", function (ev) {
+      if (!joy.active) return;
+      setJoyFromEvent(ev);
+      if (ev.cancelable) ev.preventDefault();
+    });
+    els.joyPad.addEventListener("pointerup", resetJoy);
+    els.joyPad.addEventListener("pointercancel", resetJoy);
     els.sound.addEventListener("click", function () {
       soundOn = !soundOn;
       storage.setItem(RRR.SOUND_KEY, String(soundOn));

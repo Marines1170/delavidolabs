@@ -1,4 +1,5 @@
 :root {
+  --strip-h: 132px;
   --bg: #070b1c;
   --panel: #12183a;
   --line: rgba(255, 255, 255, 0.12);
@@ -174,10 +175,17 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 #playfield {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+#app.playing #playfield {
+  bottom: var(--strip-h, 132px);
+  height: auto;
 }
 .overlay {
   position: absolute;
@@ -335,53 +343,95 @@ button { cursor: pointer; touch-action: manipulation; }
   color: #0b1026;
   border-color: transparent;
 }
-.ability-dock, .steer-dock {
+.control-strip {
   position: absolute;
   left: 0;
   right: 0;
+  bottom: 0;
   z-index: 22;
-  pointer-events: none;
+  height: var(--strip-h, 132px);
+  padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: 118px 1fr 108px;
+  gap: 8px;
+  align-items: center;
+  background: linear-gradient(180deg, rgba(7, 11, 28, 0.2), rgba(7, 11, 28, 0.96) 28%);
+  border-top: 1px solid var(--line);
 }
-.ability-dock {
-  bottom: max(78px, calc(env(safe-area-inset-bottom, 0px) + 70px));
-  display: flex;
-  justify-content: space-between;
-  padding: 0 10px;
+.control-strip[hidden], .control-hint[hidden] { display: none !important; }
+.strip-steer {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
 }
-.steer-dock {
-  bottom: max(12px, env(safe-area-inset-bottom, 0px));
-  display: flex;
-  justify-content: space-between;
-  padding: 0 10px;
+.joy-pad {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2px solid rgba(31, 200, 240, 0.45);
+  background: radial-gradient(circle at 50% 40%, rgba(31, 200, 240, 0.18), rgba(11, 16, 38, 0.92));
+  position: relative;
+  touch-action: none;
 }
-.ability-dock[hidden], .steer-dock[hidden], .control-hint[hidden] { display: none !important; }
-.ability-btn, .steer-btn {
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe066, #ffd21f);
+  box-shadow: 0 0 12px rgba(255, 210, 31, 0.55);
+}
+.strip-arrows { display: flex; gap: 4px; }
+.ability-btn, .steer-btn, .fire-btn {
   pointer-events: auto;
   border: 1px solid var(--line);
   color: var(--text);
   background: rgba(11, 16, 38, 0.82);
 }
 .ability-btn {
-  min-width: 72px;
-  min-height: 52px;
-  border-radius: 16px;
+  min-width: 58px;
+  min-height: 48px;
+  border-radius: 14px;
   display: grid;
   justify-items: center;
-  font-size: 1.05rem;
-  padding: 4px 8px;
+  font-size: 0.95rem;
+  padding: 3px 6px;
 }
-.ability-btn span { font-size: 0.68rem; color: var(--muted); }
-.ability-btn b { color: var(--gold); font-size: 0.78rem; }
+.ability-btn span { font-size: 0.62rem; color: var(--muted); }
+.ability-btn b { color: var(--gold); font-size: 0.72rem; }
+.strip-abilities {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
 .steer-btn {
-  min-width: 84px;
-  min-height: 58px;
-  border-radius: 18px;
-  font-size: 1.5rem;
+  min-width: 40px;
+  min-height: 32px;
+  border-radius: 10px;
+  font-size: 0.95rem;
 }
+.fire-btn {
+  min-height: 78px;
+  border-radius: 18px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  font-size: 1.2rem;
+  background: linear-gradient(180deg, #ff8a4c, #ff4d6d);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(255, 77, 109, 0.45);
+  border: 0;
+}
+.fire-btn span { font-size: 0.68rem; letter-spacing: 0.04em; }
+.fire-btn.held { filter: brightness(1.15); }
 .control-hint {
   position: absolute;
   left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--strip-h, 132px) + 10px);
   transform: translateX(-50%);
   z-index: 21;
   padding: 8px 12px;

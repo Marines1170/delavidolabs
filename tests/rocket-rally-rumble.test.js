@@ -164,14 +164,14 @@ describe("Rocket Rally Rumble", () => {
     assert.equal(RRR.speedMultiplier("normal"), 1);
     assert.equal(RRR.speedMultiplier("fast"), 1.38);
     assert.equal(RRR.speedMultiplier("nope"), 1);
-    assert.ok(RRR.BASE_PACE >= 0.65 && RRR.BASE_PACE <= 0.7);
-    const normal = RRR.createGame({ mode: "sector", wave: 3, seed: 2, speedMode: "normal", skipSpawn: true });
-    const relaxed = RRR.createGame({ mode: "sector", wave: 3, seed: 2, speedMode: "relaxed", skipSpawn: true });
-    const fast = RRR.createGame({ mode: "sector", wave: 3, seed: 2, speedMode: "fast", skipSpawn: true });
+    assert.ok(RRR.BASE_PACE >= 0.5 && RRR.BASE_PACE <= 0.55);
+    const normal = RRR.createGame({ mode: "sector", wave: 4, seed: 2, speedMode: "normal", skipSpawn: true });
+    const relaxed = RRR.createGame({ mode: "sector", wave: 4, seed: 2, speedMode: "relaxed", skipSpawn: true });
+    const fast = RRR.createGame({ mode: "sector", wave: 4, seed: 2, speedMode: "fast", skipSpawn: true });
     assert.equal(RRR.paceScale(normal), RRR.BASE_PACE);
     assert.ok(Math.abs(RRR.paceScale(relaxed) - RRR.BASE_PACE * 0.68) < 1e-9);
     assert.ok(Math.abs(RRR.paceScale(fast) - RRR.BASE_PACE * 1.38) < 1e-9);
-    assert.ok(RRR.paceScale(normal) < 0.71);
+    assert.ok(RRR.paceScale(normal) <= 0.55);
     assert.equal(RRR.nextSpeedMode("relaxed"), "normal");
     assert.equal(RRR.nextSpeedMode("normal"), "fast");
     assert.equal(RRR.nextSpeedMode("fast"), "relaxed");
@@ -306,5 +306,46 @@ describe("Rocket Rally Rumble", () => {
     assert.ok(game.crystals.length >= before);
     assert.match(html, /Homing/);
     assert.match(html, /Rail/);
+  });
+
+  it("keeps explosions loud without applying camera shake", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 3, w: 375, h: 680 });
+    const crystal = game.crystals[0];
+    RRR.shatterCrystal(game, crystal);
+    assert.equal(game.shake, 0);
+    RRR.fireMegaBomb(game);
+    assert.equal(game.shake, 0);
+    RRR.tick(game, 0.05, {});
+    assert.equal(game.shake, 0);
+    assert.doesNotMatch(appJs, /Math\.random\(\) - 0\.5\) \* g\.shake/);
+  });
+
+  it("adds Level 3 360° Asteroid Core with a centered rotating ship", () => {
+    const level3 = RRR.createGame({ mode: "sector", wave: 3, seed: 1, w: 375, h: 680 });
+    assert.equal(level3.waveTitle, "360° Asteroid Core");
+    assert.equal(level3.arena, "classic360");
+    assert.ok(Math.abs(level3.ship.x - 187.5) < 1);
+    assert.ok(level3.ship.y > 200 && level3.ship.y < 420);
+    assert.ok(level3.crystals.length >= 8);
+    const leftish = level3.crystals.some((c) => c.x < 80);
+    const rightish = level3.crystals.some((c) => c.x > 295);
+    assert.ok(leftish && rightish);
+    RRR.tick(level3, 0.05, { right: true });
+    assert.ok(level3.ship.heading > 0);
+    assert.match(html, /FIRE LASER/);
+    assert.match(html, /id="control-strip"/);
+    assert.match(html, /id="joy-pad"/);
+    assert.match(css, /#app\.playing #playfield/);
+  });
+
+  it("lets the FIRE LASER button shoot when Auto-Fire is off", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 6, skipSpawn: true, autoFire: false, w: 375, h: 680 });
+    RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 90, hp: 8 });
+    game.manualFire = false;
+    RRR.tick(game, 0.05, {});
+    assert.equal(game.bullets.length, 0);
+    game.manualFire = true;
+    RRR.tick(game, 0.05, {});
+    assert.ok(game.bullets.length > 0);
   });
 });
