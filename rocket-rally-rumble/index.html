@@ -29,7 +29,7 @@
       </div>
       <div class="hud-sub">
         <span class="wave-label" id="hud-wave">Level 1 / 50</span>
-        <span class="targets-pill" id="hud-targets" aria-label="Targets remaining">Targets: 8 left</span>
+        <span class="targets-pill rockets-pill" id="hud-targets" aria-label="Rockets destroyed">Rockets 0/10</span>
         <div class="overdrive" id="hud-overdrive" aria-label="Rumble Overdrive"><span></span></div>
         <span class="overdrive-mult" id="hud-mult">1×</span>
       </div>
@@ -165,7 +165,7 @@
 
     <div class="overlay" id="screen-clear" hidden>
       <div class="panel">
-        <h2 id="clear-title">Level Complete!</h2>
+        <h2 id="clear-title">Level Clear</h2>
         <p class="clear-coin" aria-hidden="true"><span class="coin-spin">★</span></p>
         <p class="lead" id="clear-copy">Points earned: 0</p>
         <div class="actions">
@@ -201,6 +201,7 @@
     <div class="confetti" id="confetti" hidden></div>
     <div class="toast" id="toast" hidden>Copied!</div>
   </div>
+  <script src="./js/tuning.js"></script>
   <script src="./js/engine.js"></script>
   <script src="./js/audio.js"></script>
   <script src="./js/app.js"></script>

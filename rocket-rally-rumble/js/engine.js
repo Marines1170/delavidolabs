@@ -1,8 +1,21 @@
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.RRR = factory();
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(root);
+  else root.RRR = factory(root);
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
   "use strict";
+
+  function loadTuning() {
+    if (typeof module === "object" && module.exports && typeof require === "function") {
+      try {
+        return require("./tuning.js");
+      } catch (err) {
+        /* Browser builds load tuning.js onto the global first. */
+      }
+    }
+    return (root && root.RRR_TUNING) || {};
+  }
+
+  const TUNING = loadTuning();
 
   const STORAGE_PREFIX = "rocketRallyRumble";
   const SAVE_KEY = STORAGE_PREFIX + ".run";
@@ -328,6 +341,126 @@
     return count;
   }
 
+  function isSectorMode(game) {
+    return !!(game && game.mode === "sector");
+  }
+
+  function maxOnScreenForLevel(level) {
+    if (typeof TUNING.maxOnScreenForLevel === "function") return TUNING.maxOnScreenForLevel(level);
+    return 4;
+  }
+
+  function rocketTargetForLevel(level) {
+    if (typeof TUNING.rocketTargetForLevel === "function") return TUNING.rocketTargetForLevel(level);
+    return 10;
+  }
+
+  function activeEnemyShipCount(game) {
+    let count = 0;
+    (game && game.invaders ? game.invaders : []).forEach(function (inv) {
+      if (inv.alive) count += 1;
+    });
+    return count;
+  }
+
+  function rocketsHudText(game) {
+    const destroyed = game && game.rocketsDestroyed ? game.rocketsDestroyed : 0;
+    const target = game && game.rocketTarget ? game.rocketTarget : rocketTargetForLevel(game && game.wave);
+    return "Rockets " + destroyed + "/" + target;
+  }
+
+  function pickGroupSize(game, room) {
+    const min = TUNING.GROUP_SIZE_MIN || 2;
+    const max = TUNING.GROUP_SIZE_MAX || 4;
+    const span = Math.max(0, max - min);
+    const rolled = min + Math.floor((game.rng ? game.rng() : 0.5) * (span + 1));
+    return Math.max(0, Math.min(rolled, room, max));
+  }
+
+  function spawnSectorRocket(game, index, total) {
+    const wave = game.wave;
+    const cols = Math.max(1, total);
+    const left = 52;
+    const gapX = cols === 1 ? 0 : (game.w - 104) / (cols - 1);
+    const kind = wave >= 4 && index === total - 1 ? "cruiser" : wave >= 3 && index === 0 ? "scout" : "grunt";
+    return spawnInvader(game, {
+      kind: kind,
+      x: cols === 1 ? game.w / 2 : left + index * gapX,
+      y: 88 + (index % 2) * 18,
+      vy: 8 + wave * 0.18,
+      phase: (game.rng ? game.rng() : 0.2) * Math.PI * 2
+    });
+  }
+
+  function spawnSectorGroup(game) {
+    if (!isSectorMode(game) || game.waveCleared) return 0;
+    const cap = maxOnScreenForLevel(game.wave);
+    const live = activeEnemyShipCount(game);
+    const room = cap - live;
+    if (room < (TUNING.GROUP_SIZE_MIN || 2)) return 0;
+    if ((game.rocketsDestroyed || 0) >= (game.rocketTarget || rocketTargetForLevel(game.wave))) return 0;
+    let size = pickGroupSize(game, room);
+    if (size < (TUNING.GROUP_SIZE_MIN || 2)) size = Math.min(TUNING.GROUP_SIZE_MIN || 2, room);
+    if (size <= 0) return 0;
+    for (let i = 0; i < size; i += 1) spawnSectorRocket(game, i, size);
+    game.groupActive = true;
+    game.groupBreakTimer = 0;
+    game.lastGroupSize = size;
+    game.groupsSpawned = (game.groupsSpawned || 0) + 1;
+    game.events.push({ type: "rocket-group", size: size, wave: game.wave });
+    return size;
+  }
+
+  function noteSectorRocketDestroyed(game) {
+    if (!isSectorMode(game)) return;
+    game.rocketsDestroyed = (game.rocketsDestroyed || 0) + 1;
+  }
+
+  function updateSectorSpawns(game, dt) {
+    if (!isSectorMode(game) || game.waveCleared || game.status !== "playing") return;
+    const live = activeEnemyShipCount(game);
+    if (live > 0) {
+      game.groupActive = true;
+      game.groupBreakTimer = 0;
+      return;
+    }
+    if ((game.rocketsDestroyed || 0) >= (game.rocketTarget || 0)) return;
+    if (game.groupActive) {
+      game.groupActive = false;
+      game.groupBreakTimer = TUNING.GROUP_BREAK_SECONDS || 2;
+      game.events.push({ type: "group-break", seconds: game.groupBreakTimer });
+      return;
+    }
+    game.groupBreakTimer = Math.max(0, (game.groupBreakTimer || 0) - dt);
+    if (game.groupBreakTimer <= 0) spawnSectorGroup(game);
+  }
+
+  function activePowerupCount(game) {
+    if (!game) return 0;
+    let count = 0;
+    if (game.spreadTimer > 0) count += 1;
+    if (game.homingTimer > 0) count += 1;
+    if (game.railTimer > 0) count += 1;
+    if (game.magnetTimer > 0) count += 1;
+    if (game.barrier > 0) count += 1;
+    if (game.novaTimer > 0) count += 1;
+    return count;
+  }
+
+  function clearSectorPowerups(game) {
+    game.spreadTimer = 0;
+    game.homingTimer = 0;
+    game.railTimer = 0;
+    game.magnetTimer = 0;
+    game.barrier = 0;
+    game.novaTimer = 0;
+    game.activePowerup = null;
+  }
+
+  function sectorLevelCleared(game) {
+    return isSectorMode(game) && (game.rocketTarget || 0) > 0 && (game.rocketsDestroyed || 0) >= game.rocketTarget;
+  }
+
   function destroyedTargetCount(game) {
     const total = game && game.targetsTotal ? game.targetsTotal : 0;
     return Math.max(0, total - remainingTargetCount(game));
@@ -541,6 +674,90 @@
     ];
   }
 
+  function spawnSectorCrystals(game, wave) {
+    const rng = game.rng;
+    if (wave === 1) {
+      spawnCrystal(game, { x: game.w * 0.5, y: 214, vx: 22, vy: 14, hp: 2, color: "gold", r: 22, heavy: true, gravity: true });
+      spawnCrystal(game, { x: game.w * 0.22, y: 248, vx: -26, vy: 16, hp: 2, color: "cyan", r: 17 });
+      spawnCrystal(game, { x: game.w * 0.78, y: 236, vx: 24, vy: -12, hp: 4, color: "purple", r: 19, armored: true, split: true });
+      game.scriptedDrops = [
+        { t: 2.4, kind: "spread", x: game.w * 0.32 },
+        { t: 6.8, kind: "shield", x: game.w * 0.68 }
+      ];
+      return;
+    }
+    if (wave === 2) {
+      for (let i = 0; i < 4; i += 1) {
+        const a = (Math.PI * 2 * i) / 4;
+        spawnCrystal(game, {
+          x: game.w * 0.5 + Math.cos(a) * 78,
+          y: 228 + Math.sin(a) * 36,
+          vx: Math.cos(a + 1.2) * 36,
+          vy: Math.sin(a + 1.2) * 26,
+          hp: 2,
+          color: crystalColor(i),
+          r: 15 + (i % 3) * 2,
+          spinSpeed: 2.8
+        });
+      }
+      spawnCrystal(game, { x: 54, y: 188, vx: 58, vy: 6, hp: 4, color: "gold", r: 24, heavy: true, gravity: true, armored: true, split: true });
+      game.scriptedDrops = [
+        { t: 3.2, kind: "nova", x: game.w * 0.5 },
+        { t: 7.4, kind: "magnet", x: game.w * 0.4 }
+      ];
+      return;
+    }
+    if (wave === 3) {
+      placeClassicShip(game);
+      for (let i = 0; i < 7; i += 1) {
+        const a = (Math.PI * 2 * i) / 7;
+        const edgeX = game.w * 0.5 + Math.cos(a) * (game.w * 0.5);
+        const edgeY = game.h * 0.46 + Math.sin(a) * (game.h * 0.38);
+        spawnCrystal(game, {
+          x: clamp(edgeX, 18, game.w - 18),
+          y: clamp(edgeY, 70, game.h - 150),
+          vx: -Math.cos(a) * 26 + Math.sin(a) * 8,
+          vy: -Math.sin(a) * 20,
+          hp: i % 4 === 0 ? 4 : 2,
+          color: crystalColor(i),
+          r: 15 + (i % 3) * 3,
+          heavy: i % 4 === 0,
+          gravity: i === 0,
+          armored: i % 4 === 0,
+          split: i % 4 === 0,
+          spinSpeed: 1.8
+        });
+      }
+      game.scriptedDrops = [
+        { t: 2.8, kind: "homing", x: game.w * 0.5 },
+        { t: 6.2, kind: "rail", x: game.w * 0.42 }
+      ];
+      return;
+    }
+    const crystalCount = isBossWave(wave) ? 3 : 2 + (wave % 2);
+    for (let i = 0; i < crystalCount; i += 1) {
+      spawnCrystal(game, {
+        x: 56 + rng() * (game.w - 112),
+        y: 168 + rng() * 120,
+        vx: (rng() - 0.5) * 48,
+        vy: 14 + rng() * 16,
+        hp: 2 + (wave > 10 ? 1 : 0) + (i === 0 && wave >= 3 ? 2 : 0),
+        color: crystalColor(i + wave),
+        r: 16 + rng() * 5,
+        gravity: i === 0 && wave >= 3,
+        armored: i === 0 && wave >= 4,
+        split: i === 0 && wave >= 4,
+        heavy: i === 0 && wave >= 3
+      });
+    }
+  }
+
+  function spawnSectorWave(game, wave, boss) {
+    spawnSectorCrystals(game, wave);
+    if (boss) spawnBoss(game, wave);
+    spawnSectorGroup(game);
+  }
+
   function spawnWave(game) {
     const rng = game.rng;
     const wave = game.wave;
@@ -558,7 +775,17 @@
     game.waveTitle = waveName(wave);
     game.arena = "lanes";
     const boss = isBossWave(wave);
-    if (wave === 1 && game.mode !== "daily") {
+    game.rocketsDestroyed = 0;
+    game.rocketTarget = isSectorMode(game) ? rocketTargetForLevel(wave) : 0;
+    game.groupActive = false;
+    game.groupBreakTimer = 0;
+    game.lastGroupSize = 0;
+    game.groupsSpawned = 0;
+    game.levelClearTimer = 0;
+    game.activePowerup = null;
+    if (isSectorMode(game)) {
+      spawnSectorWave(game, wave, boss);
+    } else if (wave === 1 && game.mode !== "daily") {
       spawnShowcaseLevel1(game);
     } else if (wave === 2 && game.mode !== "daily") {
       spawnShowcaseLevel2(game);
@@ -601,7 +828,7 @@
         });
       }
     }
-    if (boss) spawnBoss(game, wave);
+    if (boss && !isSectorMode(game)) spawnBoss(game, wave);
     game.targetsTotal = remainingTargetCount(game);
     game.targetsLeft = game.targetsTotal;
     game.events.push({ type: "wave-start", wave: wave, boss: boss, title: game.waveTitle });
@@ -687,6 +914,14 @@
       reinforceCount: 0,
       targetsTotal: 0,
       targetsLeft: 0,
+      rocketsDestroyed: 0,
+      rocketTarget: 0,
+      groupActive: false,
+      groupBreakTimer: 0,
+      lastGroupSize: 0,
+      groupsSpawned: 0,
+      levelClearTimer: 0,
+      activePowerup: null,
       paused: false
     };
     game.multiplier = overdriveMultiplier(game.overdrive);
@@ -867,6 +1102,10 @@
   }
 
   function applyPowerup(game, kind) {
+    if (isSectorMode(game) && kind !== "bomb" && kind !== "slow" && (TUNING.MAX_ACTIVE_POWERUPS || 1) <= 1) {
+      clearSectorPowerups(game);
+      game.activePowerup = kind;
+    }
     if (kind === "spread") {
       game.spreadTimer = 8;
       popup(game, game.ship.x, game.ship.y - 36, "SPREAD PLASMA", "#7ef9ff");
@@ -970,6 +1209,7 @@
         game.slowMeter = 0;
         game.slowCharges = Math.min(SLOW_MAX, (game.slowCharges || 0) + 1);
       }
+      noteSectorRocketDestroyed(game);
       game.events.push({ type: "kill", x: inv.x, y: inv.y, gained: gained, chain: !!fromChain });
       return true;
     }
@@ -1274,7 +1514,15 @@
     game.waveCleared = true;
     const bonus = awardScore(game, 200 + game.wave * 12);
     game.targetsLeft = 0;
-    game.events.push({ type: "wave-clear", wave: game.wave, bonus: bonus, boss: isBossWave(game.wave), score: game.score });
+    game.levelClearTimer = isSectorMode(game) ? (TUNING.LEVEL_CLEAR_AUTO_ADVANCE_SECONDS || 1.8) : 0;
+    game.events.push({
+      type: "wave-clear",
+      wave: game.wave,
+      bonus: bonus,
+      boss: isBossWave(game.wave),
+      score: game.score,
+      banner: isSectorMode(game) ? "Level Clear" : "Level Complete!"
+    });
     if (game.mode === "sector" && game.wave >= SECTOR_WAVES) {
       game.status = "victory";
     } else if (game.mode === "daily") {
@@ -1341,7 +1589,14 @@
   }
 
   function tick(game, dtRaw, input) {
-    if (!game || game.status !== "playing" || game.paused) return game;
+    if (!game || game.paused) return game;
+    if (game.status === "waveclear" && isSectorMode(game) && game.wave < SECTOR_WAVES) {
+      const clearDt = clamp(dtRaw || 0, 0, DT_CLAMP);
+      game.levelClearTimer = Math.max(0, (game.levelClearTimer || 0) - clearDt);
+      if (game.levelClearTimer <= 0) startNextWave(game);
+      return game;
+    }
+    if (game.status !== "playing") return game;
     const dt = clamp(dtRaw || 0, 0, DT_CLAMP);
     game.events = [];
     if (game.hitStop > 0) {
@@ -1477,12 +1732,15 @@
       if (game.arena === "classic360") {
         if (inv.y < 64) inv.y = game.h - 150;
         if (inv.y > game.h - 150) inv.y = 64;
-      } else if (inv.y > game.ship.y - 28) {
+      } else if (isSectorMode(game) && inv.y > game.h + 18) {
+        inv.alive = false;
+      } else if (!isSectorMode(game) && inv.y > game.ship.y - 28) {
         inv.y = 82;
         inv.homeX = inv.x;
       }
-      if (dist(inv.x, inv.y, game.ship.x, game.ship.y) < inv.r + SHIP_R) {
+      if (inv.alive && dist(inv.x, inv.y, game.ship.x, game.ship.y) < inv.r + SHIP_R) {
         inv.alive = false;
+        noteSectorRocketDestroyed(game);
         hitShip(game);
       }
     });
@@ -1690,7 +1948,10 @@
 
     game.targetsLeft = remainingTargetCount(game);
     if (game.shield <= 0) gameOver(game);
-    else if (!remainingThreats(game)) finishWave(game);
+    else if (isSectorMode(game)) {
+      if (sectorLevelCleared(game)) finishWave(game);
+      else updateSectorSpawns(game, dt);
+    } else if (!remainingThreats(game)) finishWave(game);
     return game;
   }
 
@@ -1801,6 +2062,14 @@
     addOverdrive: addOverdrive,
     remainingTargetCount: remainingTargetCount,
     destroyedTargetCount: destroyedTargetCount,
+    TUNING: TUNING,
+    maxOnScreenForLevel: maxOnScreenForLevel,
+    rocketTargetForLevel: rocketTargetForLevel,
+    activeEnemyShipCount: activeEnemyShipCount,
+    rocketsHudText: rocketsHudText,
+    activePowerupCount: activePowerupCount,
+    spawnSectorGroup: spawnSectorGroup,
+    updateSectorSpawns: updateSectorSpawns,
     maxEnemyShots: maxEnemyShots,
     levelShipCount: levelShipCount,
     formatPoints: formatPoints,

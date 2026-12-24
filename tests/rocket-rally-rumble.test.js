@@ -5,6 +5,7 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const RRR = require(path.join(root, "rocket-rally-rumble/js/engine.js"));
+const TUNING = require(path.join(root, "rocket-rally-rumble/js/tuning.js"));
 const html = fs.readFileSync(path.join(root, "rocket-rally-rumble/index.html"), "utf8");
 const appJs = fs.readFileSync(path.join(root, "rocket-rally-rumble/js/app.js"), "utf8");
 const css = fs.readFileSync(path.join(root, "rocket-rally-rumble/css/app.css"), "utf8");
@@ -138,10 +139,13 @@ describe("Rocket Rally Rumble", () => {
     assert.ok(game.spreadTimer > 0);
     RRR.applyPowerup(game, "shield");
     assert.equal(game.barrier, 1);
+    assert.equal(game.spreadTimer, 0);
     RRR.applyPowerup(game, "magnet");
     assert.ok(game.magnetTimer > 0);
+    assert.equal(game.barrier, 0);
     RRR.applyPowerup(game, "nova");
     assert.ok(game.bullets.some((b) => b.nova));
+    assert.equal(game.magnetTimer, 0);
   });
 
   it("makes Level 1 and Level 2 distinct showcase layouts", () => {
@@ -149,15 +153,15 @@ describe("Rocket Rally Rumble", () => {
     const level2 = RRR.createGame({ mode: "sector", wave: 2, seed: 1, w: 375, h: 812 });
     assert.equal(level1.waveTitle, "Asteroid Ambush");
     assert.equal(level2.waveTitle, "Meteor Crossfire");
-    assert.equal(level1.invaders.length, 8);
+    assert.ok(level1.invaders.length >= 2 && level1.invaders.length <= 4);
     assert.ok(level1.crystals.length >= 3 && level1.crystals.length <= 4);
-    assert.equal(level2.invaders.length, 10);
+    assert.ok(level2.invaders.length >= 2 && level2.invaders.length <= 4);
     assert.ok(level2.crystals.length > level1.crystals.length);
     assert.ok(level1.scriptedDrops.some((d) => d.kind === "spread"));
     assert.ok(level1.scriptedDrops.some((d) => d.kind === "shield"));
     assert.ok(level2.scriptedDrops.some((d) => d.kind === "nova"));
     assert.notEqual(level1.invaders.length, 0);
-    assert.notEqual(level2.invaders[0].x, level1.invaders[0].x);
+    assert.notEqual(level2.crystals[0].x, level1.crystals[0].x);
   });
 
   it("exposes Relaxed / Normal / Fast speed multipliers and a calmer default pace", () => {
@@ -282,6 +286,7 @@ describe("Rocket Rally Rumble", () => {
     assert.equal(game.bombs, 0);
     assert.equal(game.invaders.filter((inv) => inv.alive).length, 0);
     assert.ok(game.score > 0);
+    assert.equal(game.status, "playing");
     game.slowCharges = 1;
     game.status = "playing";
     assert.equal(RRR.fireTimeSlow(game), true);
@@ -299,9 +304,11 @@ describe("Rocket Rally Rumble", () => {
     assert.ok(game.crystals.some((c) => c.gravity));
     assert.ok(game.crystals.some((c) => c.armored && c.split));
     RRR.applyPowerup(game, "homing");
-    RRR.applyPowerup(game, "rail");
     assert.ok(game.homingTimer > 0);
+    RRR.applyPowerup(game, "rail");
+    assert.equal(game.homingTimer, 0);
     assert.ok(game.railTimer > 0);
+    assert.equal(RRR.activePowerupCount(game), 1);
     const armored = game.crystals.find((c) => c.armored && c.split);
     const before = game.crystals.length;
     RRR.damageCrystal(game, armored, 99);
@@ -328,7 +335,8 @@ describe("Rocket Rally Rumble", () => {
     assert.equal(level3.arena, "classic360");
     assert.ok(Math.abs(level3.ship.x - 187.5) < 1);
     assert.ok(level3.ship.y > 200 && level3.ship.y < 420);
-    assert.equal(level3.crystals.length + level3.invaders.length, 10);
+    assert.ok(level3.invaders.length >= 2 && level3.invaders.length <= 4);
+    assert.ok(level3.crystals.length >= 6);
     const incoming = level3.crystals.concat(level3.invaders);
     const leftish = incoming.some((c) => c.x < 80);
     const rightish = incoming.some((c) => c.x > 295);
@@ -363,10 +371,10 @@ describe("Rocket Rally Rumble", () => {
     const level2 = RRR.createGame({ mode: "sector", wave: 2, seed: 2, w: 375, h: 680 });
     const level4 = RRR.createGame({ mode: "sector", wave: 4, seed: 2, w: 375, h: 680 });
     const later = RRR.createGame({ mode: "sector", wave: 20, seed: 2, w: 375, h: 680 });
-    assert.equal(level1.invaders.length, 8);
-    assert.equal(level2.invaders.length, 10);
-    assert.equal(level4.invaders.length, 10);
-    assert.ok(later.invaders.length <= 14);
+    assert.ok(level1.invaders.length >= 2 && level1.invaders.length <= 4);
+    assert.ok(level2.invaders.length >= 2 && level2.invaders.length <= 4);
+    assert.ok(level4.invaders.length >= 2 && level4.invaders.length <= 4);
+    assert.ok(later.invaders.length <= RRR.maxOnScreenForLevel(20));
     assert.ok(level1.invaders[0].vy < 8);
     const shotGame = RRR.createGame({ mode: "sector", wave: 1, seed: 8, skipSpawn: true, w: 375, h: 680 });
     for (let i = 0; i < 8; i += 1) {
@@ -390,6 +398,7 @@ describe("Rocket Rally Rumble", () => {
     const cruiser = RRR.spawnInvader(game, { kind: "cruiser", x: 220, y: 90, hp: 1 });
     cruiser.shield = 0;
     game.targetsTotal = 2;
+    game.rocketTarget = 2;
     const before = game.score;
     RRR.damageInvader(game, scout, 9, true);
     assert.ok(game.score >= before + 100);
@@ -403,12 +412,11 @@ describe("Rocket Rally Rumble", () => {
     assert.equal(game.waveCleared, true);
     assert.equal(game.status, "waveclear");
     assert.equal(game.reinforceCount || 0, 0);
-    assert.equal(game.targetsLeft, 0);
     RRR.startNextWave(game);
     assert.equal(game.wave, 2);
     assert.equal(game.status, "playing");
-    assert.equal(game.invaders.length, 10);
-    assert.match(html, /Level Complete!/);
+    assert.ok(game.invaders.length >= 2 && game.invaders.length <= 4);
+    assert.match(html, /Level Clear/);
     assert.match(appJs, /Points earned/);
   });
 
@@ -442,5 +450,142 @@ describe("Rocket Rally Rumble", () => {
     RRR.tick(game, 0.05, {});
     assert.equal(game.status, "gameover");
     assert.equal(game.waveCleared, false);
+  });
+
+  it("exposes Sector Waves tuning knobs from tuning.js", () => {
+    for (let level = 1; level <= 5; level += 1) {
+      assert.equal(TUNING.maxOnScreenForLevel(level), 4);
+      assert.equal(RRR.maxOnScreenForLevel(level), 4);
+    }
+    assert.equal(TUNING.maxOnScreenForLevel(50), 8);
+    assert.equal(TUNING.rocketTargetForLevel(1), 10);
+    assert.equal(TUNING.rocketTargetForLevel(50), 40);
+    assert.equal(TUNING.GROUP_SIZE_MIN, 2);
+    assert.equal(TUNING.GROUP_SIZE_MAX, 4);
+    assert.equal(TUNING.GROUP_BREAK_SECONDS, 2);
+    assert.equal(TUNING.MAX_ACTIVE_POWERUPS, 1);
+    assert.equal(TUNING.LEVEL_CLEAR_AUTO_ADVANCE_SECONDS, 1.8);
+    let previousCap = TUNING.maxOnScreenForLevel(1);
+    let previousTarget = TUNING.rocketTargetForLevel(1);
+    for (let level = 2; level <= 50; level += 1) {
+      const cap = TUNING.maxOnScreenForLevel(level);
+      const target = TUNING.rocketTargetForLevel(level);
+      assert.ok(cap >= previousCap);
+      assert.ok(target >= previousTarget);
+      previousCap = cap;
+      previousTarget = target;
+    }
+    assert.match(html, /js\/tuning\.js/);
+    assert.match(html, /Rockets 0\/10/);
+  });
+
+  it("never exceeds maxOnScreenForLevel active enemy ships in Sector Waves", () => {
+    for (const level of [1, 5, 12, 25, 50]) {
+      const game = RRR.createGame({ mode: "sector", wave: level, seed: 21, autoFire: false, w: 375, h: 812 });
+      const cap = TUNING.maxOnScreenForLevel(level);
+      assert.ok(game.invaders.length <= cap);
+      for (let step = 0; step < 80; step += 1) {
+        game.invaders.forEach((inv) => {
+          if (inv.alive) RRR.damageInvader(game, inv, 99, true);
+        });
+        RRR.tick(game, 0.05, {});
+        assert.ok(RRR.activeEnemyShipCount(game) <= cap);
+        if (game.status !== "playing") break;
+      }
+    }
+  });
+
+  it("spawns Sector Wave rockets in groups of 2–4 with a 2s break", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 17, autoFire: false, w: 375, h: 812 });
+    assert.ok(game.lastGroupSize >= TUNING.GROUP_SIZE_MIN && game.lastGroupSize <= TUNING.GROUP_SIZE_MAX);
+    assert.equal(game.invaders.length, game.lastGroupSize);
+    game.invaders.forEach((inv) => RRR.damageInvader(game, inv, 99, true));
+    for (let i = 0; i < 4; i += 1) RRR.tick(game, 0.05, {});
+    assert.equal(RRR.activeEnemyShipCount(game), 0);
+    const breakStarted = game.groupBreakTimer;
+    assert.ok(breakStarted > 1.8);
+    for (let i = 0; i < 30; i += 1) RRR.tick(game, 0.05, {});
+    assert.equal(RRR.activeEnemyShipCount(game), 0);
+    for (let i = 0; i < 12; i += 1) RRR.tick(game, 0.05, {});
+    assert.ok(game.lastGroupSize >= TUNING.GROUP_SIZE_MIN && game.lastGroupSize <= TUNING.GROUP_SIZE_MAX);
+    assert.ok(RRR.activeEnemyShipCount(game) >= TUNING.GROUP_SIZE_MIN);
+    assert.ok(RRR.activeEnemyShipCount(game) <= TUNING.maxOnScreenForLevel(1));
+  });
+
+  it("keeps only one active power-up at a time in Sector Waves", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 2, seed: 4, skipSpawn: true, w: 375, h: 812 });
+    RRR.applyPowerup(game, "spread");
+    RRR.applyPowerup(game, "homing");
+    RRR.applyPowerup(game, "rail");
+    RRR.applyPowerup(game, "shield");
+    assert.equal(RRR.activePowerupCount(game), 1);
+    assert.equal(game.barrier, 1);
+    assert.equal(game.spreadTimer, 0);
+    assert.equal(game.homingTimer, 0);
+    assert.equal(game.railTimer, 0);
+    const endless = RRR.createGame({ mode: "endless", wave: 1, seed: 4, skipSpawn: true, w: 375, h: 812 });
+    RRR.applyPowerup(endless, "spread");
+    RRR.applyPowerup(endless, "homing");
+    RRR.applyPowerup(endless, "rail");
+    assert.ok(endless.spreadTimer > 0);
+    assert.ok(endless.homingTimer > 0);
+    assert.ok(endless.railTimer > 0);
+  });
+
+  it("triggers Level Clear at the rocket target and auto-advances to the next level", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 12, autoFire: false, w: 375, h: 812 });
+    assert.equal(game.rocketTarget, 10);
+    assert.equal(RRR.rocketsHudText(game), "Rockets 0/10");
+    let guard = 0;
+    while (game.rocketsDestroyed < game.rocketTarget && guard < 400) {
+      game.invaders.forEach((inv) => {
+        if (inv.alive) RRR.damageInvader(game, inv, 99, true);
+      });
+      RRR.tick(game, 0.05, {});
+      guard += 1;
+    }
+    for (let i = 0; i < 4; i += 1) RRR.tick(game, 0.05, {});
+    assert.ok(game.rocketsDestroyed >= 10);
+    assert.equal(game.waveCleared, true);
+    assert.equal(game.status, "waveclear");
+    assert.ok(game.events.some((ev) => ev.type === "wave-clear" && ev.banner === "Level Clear") || game.levelClearTimer > 0);
+    assert.match(appJs, /Level Clear/);
+    const waveBefore = game.wave;
+    for (let i = 0; i < 20; i += 1) RRR.tick(game, 0.05, {});
+    assert.equal(game.wave, waveBefore);
+    assert.equal(game.status, "waveclear");
+    for (let i = 0; i < 20; i += 1) RRR.tick(game, 0.05, {});
+    assert.equal(game.wave, waveBefore + 1);
+    assert.equal(game.status, "playing");
+    assert.equal(game.rocketTarget, TUNING.rocketTargetForLevel(2));
+    assert.equal(RRR.rocketsHudText(game), "Rockets 0/" + game.rocketTarget);
+  });
+
+  it("leaves Endless Hyper-Run spawning and stacking unchanged", () => {
+    const endless = RRR.createGame({ mode: "endless", wave: 1, seed: 6, w: 375, h: 812 });
+    assert.equal(endless.invaders.length, 8);
+    assert.ok(endless.crystals.length >= 3);
+    RRR.applyPowerup(endless, "spread");
+    RRR.applyPowerup(endless, "shield");
+    assert.ok(endless.spreadTimer > 0);
+    assert.equal(endless.barrier, 1);
+    endless.invaders.forEach((inv) => RRR.damageInvader(endless, inv, 99, true));
+    endless.crystals.forEach((crystal) => {
+      crystal.split = false;
+      crystal.armored = false;
+      RRR.damageCrystal(endless, crystal, 99);
+    });
+    for (let i = 0; i < 6; i += 1) RRR.tick(endless, 0.05, {});
+    assert.equal(endless.status, "waveclear");
+    for (let i = 0; i < 50; i += 1) RRR.tick(endless, 0.05, {});
+    assert.equal(endless.status, "waveclear");
+    assert.equal(endless.wave, 1);
+    RRR.startNextWave(endless);
+    assert.equal(endless.wave, 2);
+    assert.equal(endless.status, "playing");
+    assert.match(html, /Endless Hyper-Run/);
+    assert.match(html, /FIRE LASER/);
+    assert.match(html, /id="control-strip"/);
+    assert.match(html, /POINTS/);
   });
 });

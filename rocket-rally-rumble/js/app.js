@@ -314,13 +314,16 @@
     if (els.slowCount) els.slowCount.textContent = String(g ? g.slowCharges : 1);
     if (!g) {
       els.wave.textContent = "Level 1 / 50";
-      if (els.targets) els.targets.textContent = "Targets: 8 left";
+      if (els.targets) els.targets.textContent = "Rockets 0/10";
       els.overdrive.style.width = "0%";
       els.mult.textContent = "1×";
       return;
     }
-    const left = RRR.remainingTargetCount(g);
-    if (els.targets) els.targets.textContent = "Targets: " + left + " left";
+    if (els.targets) {
+      els.targets.textContent = g.mode === "sector"
+        ? RRR.rocketsHudText(g)
+        : "Targets: " + RRR.remainingTargetCount(g) + " left";
+    }
     if (g.mode === "sector") els.wave.textContent = "Level " + g.wave + " / 50 · " + (g.waveTitle || "");
     else if (g.mode === "daily") els.wave.textContent = "Daily " + g.date;
     else els.wave.textContent = "Level " + g.wave + " · Endless";
@@ -518,7 +521,7 @@
     persist();
     celebrate();
     audio.fanfare();
-    els.clearTitle.textContent = game && RRR.isBossWave(game.wave) ? "Level Complete!" : "Level Complete!";
+    els.clearTitle.textContent = game && game.mode === "sector" ? "Level Clear" : "Level Complete!";
     els.clearCopy.textContent = "Points earned: " + RRR.formatPoints(game ? game.score : 0) + " · Overdrive " + (game ? game.multiplier : 1) + "×";
     setScreen("clear");
   }
@@ -900,6 +903,15 @@
       if (game.status === "waveclear" || (game.status === "victory" && game.mode === "daily")) onWaveClear();
       else if (game.status === "victory") onGameOver(true);
       else if (game.status === "gameover") onGameOver(false);
+      updateHud();
+    } else if (game && screen === "clear" && game.mode === "sector" && game.status === "waveclear") {
+      RRR.tick(game, dt, {});
+      if (game.status === "playing") {
+        game.paused = false;
+        applyGameSettings();
+        setScreen("play");
+        persist();
+      }
       updateHud();
     } else {
       updateHud();

@@ -2,6 +2,6 @@
   "name": "delavidolabs",
   "private": true,
   "scripts": {
-    "test": "node --check abc-rocket-quest/js/app.js && node --check abc-rocket-quest/js/data.js && node --check rocket-rally-rumble/js/engine.js && node --check rocket-rally-rumble/js/audio.js && node --check rocket-rally-rumble/js/app.js && node --test tests/*.test.js"
+    "test": "node --check abc-rocket-quest/js/app.js && node --check abc-rocket-quest/js/data.js && node --check rocket-rally-rumble/js/tuning.js && node --check rocket-rally-rumble/js/engine.js && node --check rocket-rally-rumble/js/audio.js && node --check rocket-rally-rumble/js/app.js && node --test tests/*.test.js"
   }
 }
