@@ -50,6 +50,12 @@ describe("ABC Rocket Quest phone audit", () => {
     assert.doesNotMatch(solvingBlock.split("spell.won ?")[0], /word-label/);
   });
 
+  it("keeps the iPhone header inside the safe area", () => {
+    assert.match(css, /padding-top:\s*max\(12px,\s*env\(safe-area-inset-top/);
+    assert.doesNotMatch(css, /\.hud\{[^}]*margin-top:\s*-/);
+    assert.doesNotMatch(css, /\.app-shell\{[^}]*margin-top:\s*-/);
+  });
+
   it("uses one forward arrow after a win", () => {
     assert.match(appJs, /class="win-arrow"/);
     assert.match(appJs, /➜/);
@@ -99,6 +105,216 @@ describe("ABC Rocket Quest phone audit", () => {
     assert.doesNotMatch(appJs, /Get new levels first/);
     assert.doesNotMatch(html, /type="email"/);
     assert.doesNotMatch(appJs, /mailto:/);
+  });
+});
+
+function createMemoryStorage() {
+  const store = {};
+  return {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null; },
+    setItem(key, value) { store[key] = String(value); },
+    removeItem(key) { delete store[key]; }
+  };
+}
+
+async function loadAbcApp(search) {
+  const localStorage = createMemoryStorage();
+  const root = {
+    innerHTML: "",
+    addEventListener() {}
+  };
+  const document = {
+    getElementById(id) { return id === "root" ? root : null; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    createElement() {
+      return {
+        width: 0,
+        height: 0,
+        getContext() {
+          return {
+            fillRect() {},
+            fillText() {},
+            clearRect() {},
+            getImageData() { return { data: [] }; },
+            beginPath() {},
+            arc() {},
+            fill() {}
+          };
+        }
+      };
+    }
+  };
+  function FakeAudio() {
+    this.play = () => Promise.resolve();
+    this.pause = () => {};
+  }
+  const windowObj = {
+    document,
+    localStorage,
+    location: { search: search || "" },
+    speechSynthesis: null,
+    setTimeout,
+    clearTimeout,
+    requestAnimationFrame(fn) { return setTimeout(fn, 0); },
+    Audio: FakeAudio,
+    open() {}
+  };
+  windowObj.window = windowObj;
+  const context = {
+    window: windowObj,
+    document,
+    localStorage,
+    fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
+    URLSearchParams,
+    Audio: FakeAudio,
+    console,
+    setTimeout,
+    clearTimeout,
+    Promise,
+    Math,
+    Date
+  };
+  vm.runInNewContext(dataJs, context);
+  vm.runInNewContext(appJs, context);
+  for (let i = 0; i < 25; i += 1) {
+    if (windowObj.ABC_APP && root.innerHTML) break;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.ok(windowObj.ABC_APP, "ABC_APP should boot");
+  return { app: windowObj.ABC_APP, root, windowObj };
+}
+
+function extractSpellChoices(markup) {
+  return [...markup.matchAll(/data-spell="([A-Z])"/g)].map((match) => match[1]);
+}
+
+describe("Build the Word letter-by-letter", () => {
+  it("starts FROG at letter 0, keeps F in the choices, and never celebrates early", async () => {
+    const { app, root } = await loadAbcApp();
+    app.startSpell("FROG");
+    assert.equal(app.state.spell.word.word, "FROG");
+    assert.equal(app.state.spell.step, 0);
+    assert.equal(app.state.spell.won, false);
+    assert.ok(app.state.spell.choices.includes("F"), `choices ${app.state.spell.choices} must include F`);
+    assert.equal(new Set(app.state.spell.choices).size, app.state.spell.choices.length);
+    assert.ok(app.state.spell.choices.length >= 3 && app.state.spell.choices.length <= 4);
+
+    const startHtml = root.innerHTML;
+    assert.match(startHtml, /Tap letter 1 of 4/);
+    assert.match(startHtml, /data-active="yes"/);
+    assert.match(startHtml, /Hear Word/);
+    assert.match(startHtml, /🐸/);
+    assert.doesNotMatch(startHtml, /You built it!/);
+    assert.doesNotMatch(startHtml, /data-testid="solved-word"/);
+    assert.doesNotMatch(startHtml, />FROG</);
+    assert.doesNotMatch(startHtml, /buddy-glow/);
+    assert.equal((startHtml.match(/data-testid="blank-slot"/g) || []).length, 4);
+    assert.equal((startHtml.match(/data-testid="filled-slot"/g) || []).length, 0);
+    assert.deepEqual(extractSpellChoices(startHtml).slice().sort(), Array.from(app.state.spell.choices).sort());
+    assert.ok(extractSpellChoices(startHtml).includes("F"));
+    const choiceButtons = [...startHtml.matchAll(/<button class="choice-card"[^>]*data-spell="[A-Z]"[^>]*>/g)].map((match) => match[0]);
+    assert.equal(choiceButtons.length, app.state.spell.choices.length);
+    choiceButtons.forEach((button) => {
+      assert.equal(button.includes("glow"), false);
+      assert.equal(button.includes("is-correct"), false);
+      assert.equal(button.includes("hint"), false);
+    });
+  });
+
+  it("fills FROG left to right and shows You built it only after the last letter", async () => {
+    const { app, root } = await loadAbcApp();
+    app.startSpell("FROG");
+    const letters = ["F", "R", "O", "G"];
+
+    app.tapSpell("J");
+    assert.equal(app.state.spell.step, 0);
+    assert.equal(app.state.spell.won, false);
+    assert.match(root.innerHTML, /Almost! Try another letter/);
+    assert.doesNotMatch(root.innerHTML, /You built it!/);
+
+    for (let step = 0; step < letters.length; step += 1) {
+      const needed = letters[step];
+      assert.equal(app.state.spell.step, step);
+      assert.ok(app.state.spell.choices.includes(needed), `step ${step} choices ${app.state.spell.choices} must include ${needed}`);
+      assert.match(root.innerHTML, new RegExp(`Tap letter ${step + 1} of 4`));
+      assert.doesNotMatch(root.innerHTML, /You built it!/);
+      assert.doesNotMatch(root.innerHTML, /data-testid="solved-word"/);
+      assert.equal((root.innerHTML.match(/data-testid="filled-slot"/g) || []).length, step);
+      assert.equal((root.innerHTML.match(/data-testid="blank-slot"/g) || []).length, 4 - step);
+      if (step > 0) {
+        const filled = [...root.innerHTML.matchAll(/data-testid="filled-slot">([A-Za-z])</g)].map((match) => match[1]);
+        assert.deepEqual(filled, letters.slice(0, step).map(String));
+      }
+      app.tapSpell(needed);
+      if (step < letters.length - 1) {
+        assert.equal(app.state.spell.won, false);
+        assert.equal(app.state.spell.step, step + 1);
+        assert.doesNotMatch(root.innerHTML, /You built it!/);
+        assert.ok(app.state.spell.choices.includes(letters[step + 1]));
+      }
+    }
+
+    assert.equal(app.state.spell.won, true);
+    assert.equal(app.state.spell.step, 4);
+    assert.match(root.innerHTML, /You built it!/);
+    assert.match(root.innerHTML, /data-testid="solved-word">FROG</);
+    assert.match(root.innerHTML, /class="win-arrow"/);
+    assert.match(root.innerHTML, /➜/);
+    assert.equal((root.innerHTML.match(/data-testid="filled-slot"/g) || []).length, 4);
+    assert.equal((root.innerHTML.match(/data-testid="blank-slot"/g) || []).length, 0);
+    assert.doesNotMatch(root.innerHTML, /Tap letter /);
+  });
+
+  it("always offers the needed letter for every word and every step", async () => {
+    const { app } = await loadAbcApp();
+    const words = app.DATA.WORDS;
+    words.forEach((item) => {
+      app.startSpell(item.word);
+      assert.equal(app.state.spell.step, 0);
+      assert.equal(app.state.spell.won, false);
+      item.letters.forEach((letter, step) => {
+        assert.equal(app.state.spell.step, step, item.word);
+        assert.ok(
+          app.state.spell.choices.includes(letter),
+          `${item.word} step ${step} missing ${letter} in ${app.state.spell.choices}`
+        );
+        assert.equal(app.state.feedback.includes("You built it!"), false);
+        app.tapSpell(letter);
+      });
+      assert.equal(app.state.spell.won, true, item.word);
+      assert.equal(app.state.feedback, "You built it!");
+    });
+  });
+
+  it("respects lowercase mode for filled slots and letter choices", async () => {
+    const { app, root } = await loadAbcApp();
+    app.state.letterCase = "lower";
+    app.startSpell("FROG");
+    assert.match(root.innerHTML, /aria-label="Letter f"/);
+    assert.match(root.innerHTML, /class="choice-glyph">f</);
+    app.tapSpell("F");
+    assert.match(root.innerHTML, /data-testid="filled-slot">f</);
+    assert.match(root.innerHTML, /Tap letter 2 of 4/);
+    assert.doesNotMatch(root.innerHTML, /You built it!/);
+    app.tapSpell("R");
+    app.tapSpell("O");
+    app.tapSpell("G");
+    assert.match(root.innerHTML, /data-testid="solved-word">frog</);
+    assert.match(root.innerHTML, /You built it!/);
+  });
+
+  it("clears a previous You built it message when the next word starts", async () => {
+    const { app, root } = await loadAbcApp();
+    app.startSpell("CAT");
+    app.tapSpell("C");
+    app.tapSpell("A");
+    app.tapSpell("T");
+    assert.match(root.innerHTML, /You built it!/);
+    app.startSpell("FROG");
+    assert.doesNotMatch(root.innerHTML, /You built it!/);
+    assert.match(root.innerHTML, /Tap letter 1 of 4/);
+    assert.ok(app.state.spell.choices.includes("F"));
   });
 });
 
