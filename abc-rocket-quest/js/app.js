@@ -32,7 +32,13 @@
 
   let paradeToken = 0;
   let winTimer = 0;
+  let blastTimer = 0;
+  let paradePauseTimer = 0;
+  let speechTimer = 0;
   let audioEl = null;
+  let audioToken = 0;
+  let pendingAudioFinish = null;
+  const audioLog = [];
 
   function $(sel, el) { return (el || document).querySelector(sel); }
   function escapeHtml(value) {
@@ -109,17 +115,38 @@
     saveState();
   }
 
-  function stopAudio() {
-    if (audioEl) {
-      audioEl.pause();
-      audioEl = null;
-    }
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
-    state.talkingId = null;
+  function clearTimer(id) {
+    if (id) window.clearTimeout(id);
+    return 0;
   }
-  function speakFallback(text) {
+  function haltAudioElement(el) {
+    if (!el) return;
+    el.onended = null;
+    el.onerror = null;
+    el.oncanplay = null;
+    el.onloadeddata = null;
+    try { el.pause(); } catch (err) { /* already stopped */ }
+    try { el.currentTime = 0; } catch (err) { /* ignore */ }
+    try { el.removeAttribute("src"); el.load(); } catch (err) { /* ignore */ }
+  }
+  function stopAudio() {
+    audioToken += 1;
+    haltAudioElement(audioEl);
+    audioEl = null;
+    speechTimer = clearTimer(speechTimer);
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (err) { /* iOS can throw */ }
+    }
+    state.talkingId = null;
+    if (pendingAudioFinish) {
+      const finish = pendingAudioFinish;
+      pendingAudioFinish = null;
+      finish();
+    }
+  }
+  function speakFallback(text, token) {
     return new Promise((resolve) => {
-      if (!state.soundOn || !window.speechSynthesis) {
+      if (token !== audioToken || !state.soundOn || !window.speechSynthesis) {
         resolve();
         return;
       }
@@ -127,14 +154,29 @@
       utter.rate = 0.9;
       utter.pitch = 1.12;
       utter.lang = "en-US";
-      utter.onend = resolve;
-      utter.onerror = resolve;
-      window.speechSynthesis.speak(utter);
-      window.setTimeout(resolve, Math.max(1400, text.length * 90));
+      const done = () => {
+        if (token !== audioToken) {
+          resolve();
+          return;
+        }
+        resolve();
+      };
+      utter.onend = done;
+      utter.onerror = done;
+      try {
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        resolve();
+        return;
+      }
+      speechTimer = window.setTimeout(done, Math.max(1400, text.length * 90));
     });
   }
   function playSrc(src, fallbackText, talkingId) {
     stopAudio();
+    const token = audioToken;
+    audioLog.push(src);
+    if (audioLog.length > 40) audioLog.shift();
     if (!state.soundOn) return Promise.resolve();
     state.talkingId = talkingId || null;
     renderTalking();
@@ -142,21 +184,45 @@
       const audio = new Audio(src);
       audioEl = audio;
       let done = false;
+      let fallbackStarted = false;
       const finish = () => {
         if (done) return;
         done = true;
+        if (pendingAudioFinish === finish) pendingAudioFinish = null;
+        if (token !== audioToken) {
+          resolve();
+          return;
+        }
         if (audioEl === audio) audioEl = null;
         state.talkingId = null;
         renderTalking();
         resolve();
       };
-      audio.onended = finish;
-      audio.onerror = () => {
-        speakFallback(fallbackText || "").then(finish);
+      pendingAudioFinish = finish;
+      const failOver = () => {
+        if (token !== audioToken || fallbackStarted || done) return;
+        fallbackStarted = true;
+        speakFallback(fallbackText || "", token).then(finish);
       };
-      audio.play().catch(() => {
-        speakFallback(fallbackText || "").then(finish);
-      });
+      audio.onended = () => {
+        if (token !== audioToken) return;
+        finish();
+      };
+      audio.onerror = failOver;
+      let playPromise;
+      try {
+        playPromise = audio.play();
+      } catch (err) {
+        failOver();
+        return;
+      }
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((err) => {
+          if (token !== audioToken) return;
+          if (err && err.name === "AbortError") return;
+          failOver();
+        });
+      }
     });
   }
   function playLetter(letter) {
@@ -185,7 +251,7 @@
     const talking = state.talkingId === id;
     const moodClass = talking ? "talking" : (mood || "idle");
     let faceSvg = "";
-    if (face) {
+    if (face && face.leftEye && face.rightEye && face.mouth) {
       const mouthOpen = talking ? 7 : 3.2;
       faceSvg = `<svg class="buddy-face" viewBox="0 0 100 100" aria-hidden="true">
         <ellipse cx="${face.leftEye.cx}" cy="${face.leftEye.cy}" rx="${face.leftEye.rx * 0.35}" ry="${talking ? face.leftEye.ry * 0.22 : face.leftEye.ry * 0.18}" fill="#2B1410"></ellipse>
@@ -208,20 +274,47 @@
   }
 
   function clearWinTimer() {
-    if (winTimer) {
-      window.clearTimeout(winTimer);
-      winTimer = 0;
-    }
+    winTimer = clearTimer(winTimer);
+  }
+  function clearBlastTimer() {
+    blastTimer = clearTimer(blastTimer);
+    state.blast = false;
+  }
+  function stopParade() {
+    paradeToken += 1;
+    paradePauseTimer = clearTimer(paradePauseTimer);
+    state.paradePlaying = false;
   }
   function goHome() {
     clearWinTimer();
+    clearBlastTimer();
+    stopParade();
     stopAudio();
-    paradeToken += 1;
-    state.paradePlaying = false;
     state.win = null;
+    state.gate = null;
     state.screen = "home";
     state.feedback = "";
+    state.find = null;
+    state.spell = null;
+    state.read = null;
+    state.math = null;
+    state.trace = null;
     render();
+  }
+  function setLetterCase(next) {
+    if (next !== "upper" && next !== "lower") return;
+    if (state.letterCase === next) {
+      render();
+      return;
+    }
+    state.letterCase = next;
+    saveState();
+    render();
+  }
+  function letterScreens() {
+    if (state.screen === "home" || state.screen === "trace" || state.screen === "spell" || state.screen === "read") return true;
+    if (state.screen === "tap" || state.screen === "find" || state.screen === "parade") return state.cast !== "numbers";
+    return false;
   }
   function startWin(nextScreen) {
     state.win = { nextScreen: nextScreen, started: Date.now() };
@@ -277,6 +370,8 @@
   }
 
   function startFind() {
+    stopParade();
+    stopAudio();
     const pool = castList();
     const target = pool[Math.floor(Math.random() * pool.length)];
     const count = state.stars >= 3 ? 4 : 3;
@@ -325,6 +420,8 @@
     return `Tap letter ${spell.step + 1} of ${spell.word.letters.length}`;
   }
   function startSpell(forced) {
+    stopParade();
+    stopAudio();
     const forcedName = typeof forced === "string" ? forced.toUpperCase() : "";
     const word = (forcedName && DATA.WORDS.find((item) => item.word === forcedName))
       || DATA.WORDS[Math.floor(Math.random() * DATA.WORDS.length)];
@@ -373,6 +470,8 @@
   }
 
   function startRead() {
+    stopParade();
+    stopAudio();
     const word = DATA.WORDS[Math.floor(Math.random() * DATA.WORDS.length)];
     const choices = pickChoices(word.word, DATA.WORDS.map((item) => item.word), 3).map((name) => DATA.WORDS.find((item) => item.word === name));
     state.read = { word, choices, won: false };
@@ -394,6 +493,8 @@
   }
 
   function startMath() {
+    stopParade();
+    stopAudio();
     const left = 1 + Math.floor(Math.random() * 5);
     const right = 1 + Math.floor(Math.random() * 5);
     const answer = left + right;
@@ -417,14 +518,28 @@
   }
 
   function startParade() {
+    stopParade();
+    stopAudio();
     state.screen = "parade";
     state.paradeIndex = 0;
     state.paradePlaying = false;
     state.win = null;
     render();
   }
+  function tapParade(letter) {
+    const list = castList();
+    const index = list.findIndex((item) => item.letter === String(letter));
+    if (index < 0) return;
+    stopParade();
+    state.paradeIndex = index;
+    state.win = null;
+    markLetter(list[index].letter);
+    render();
+    playLetter(list[index].letter);
+  }
   async function runParade(from) {
     const token = ++paradeToken;
+    paradePauseTimer = clearTimer(paradePauseTimer);
     state.paradePlaying = true;
     const list = castList();
     for (let i = from; i < list.length; i += 1) {
@@ -434,7 +549,9 @@
       markLetter(list[i].letter);
       await playLetter(list[i].letter);
       if (token !== paradeToken) return;
-      await new Promise((resolve) => window.setTimeout(resolve, DATA.PARADE_PAUSE_MS));
+      await new Promise((resolve) => {
+        paradePauseTimer = window.setTimeout(resolve, DATA.PARADE_PAUSE_MS);
+      });
     }
     if (token !== paradeToken) return;
     state.paradePlaying = false;
@@ -442,6 +559,8 @@
   }
 
   function startTrace() {
+    stopParade();
+    stopAudio();
     const pool = DATA.LETTERS;
     const item = pool[Math.floor(Math.random() * pool.length)];
     state.trace = { letter: item.letter, done: false, coverage: 0 };
@@ -594,7 +713,7 @@
       <span class="sky-star" style="left:84%;top:38%;width:12px;height:12px"></span></div>`;
   }
   function hudHtml() {
-    const homeBtn = state.screen === "home" ? "" : `<button class="icon-btn" type="button" data-action="home" aria-label="Home">⌂</button>`;
+    const homeBtn = state.screen === "home" && !state.gate ? "" : `<button class="icon-btn home-btn" type="button" data-action="home" aria-label="Home">🏠</button>`;
     return `<header class="hud">${homeBtn}
       <div class="hud-brand"><span class="beta-badge">BETA</span><strong>ABC Rocket Quest</strong></div>
       <div class="hud-stats">
@@ -621,19 +740,34 @@
     </div>`;
   }
   function caseToggleHtml() {
-    return `<div class="case-toggle" role="group" aria-label="Letter case">
-      <button type="button" class="${state.letterCase === "upper" ? "is-on" : ""}" data-case="upper">ABC</button>
-      <button type="button" class="${state.letterCase === "lower" ? "is-on" : ""}" data-case="lower">abc</button>
+    if (!letterScreens()) return "";
+    return `<div class="case-toggle-wrap">
+      <p class="case-toggle-label" id="letter-case-label">Letter case</p>
+      <div class="case-toggle" role="group" aria-labelledby="letter-case-label" aria-label="Letter case">
+        <button type="button" class="${state.letterCase === "upper" ? "is-on" : ""}" data-case="upper" title="Uppercase letters">ABC</button>
+        <button type="button" class="${state.letterCase === "lower" ? "is-on" : ""}" data-case="lower" title="Lowercase letters">abc</button>
+      </div>
     </div>`;
+  }
+  function countEmojisHtml(item) {
+    const count = Math.max(1, Number(item.letter) || 1);
+    const icons = Array.from({ length: count }, () => `<span class="count-emoji">${item.emoji}</span>`).join("");
+    return `<div class="count-emojis" data-testid="count-emojis" data-count="${count}" aria-label="${escapeHtml(item.word)}">${icons}</div>`;
+  }
+  function paradeCardsHtml(list) {
+    return `<div class="letter-grid" data-testid="parade-cards">${list.map((item) => `<button class="letter-card ${item.letter === (list[state.paradeIndex] || list[0]).letter ? "is-active" : ""}" type="button" data-parade-tap="${item.letter}" aria-label="${/^\d+$/.test(item.letter) ? "Number" : "Letter"} ${displayLetter(item.letter)}">
+      ${buddyHtml(item.letter, 64, "idle")}<span class="choice-glyph">${escapeHtml(displayLetter(item.letter))}</span><span class="card-emoji">${item.emoji}</span>
+    </button>`).join("")}</div>`;
   }
 
   function homeHtml() {
-    const parade = DATA.LETTERS.slice(0, 6).map((item) => buddyHtml(item.letter, 52, "idle")).join("");
+    const numbers = state.cast === "numbers";
+    const parade = (numbers ? DATA.NUMBERS : DATA.LETTERS).slice(0, 6).map((item) => buddyHtml(item.letter, 52, "idle")).join("");
     const level1 = state.level === "level1";
     const modes = level1 ? `
-      <button class="mode-card tap" type="button" data-screen="tap"><span class="mode-emoji">👆</span><span class="mode-title">Tap &amp; Talk</span><span class="mode-copy">A to Z playground</span></button>
-      <button class="mode-card find" type="button" data-screen="find"><span class="mode-emoji">⭐</span><span class="mode-title">Find the Letter!</span><span class="mode-copy">A happy mini-game</span></button>
-      <button class="mode-card parade" type="button" data-screen="parade"><span class="mode-emoji">🎶</span><span class="mode-title">ABC Parade</span><span class="mode-copy">Sing and dance</span></button>
+      <button class="mode-card tap" type="button" data-screen="tap"><span class="mode-emoji">👆</span><span class="mode-title">Tap &amp; Talk</span><span class="mode-copy">${numbers ? "1 to 20 playground" : "A to Z playground"}</span></button>
+      <button class="mode-card find" type="button" data-screen="find"><span class="mode-emoji">⭐</span><span class="mode-title">${numbers ? "Find the Number!" : "Find the Letter!"}</span><span class="mode-copy">A happy mini-game</span></button>
+      <button class="mode-card parade" type="button" data-screen="parade"><span class="mode-emoji">🎶</span><span class="mode-title">${numbers ? "123 Parade" : "ABC Parade"}</span><span class="mode-copy">Sing and dance</span></button>
       <button class="mode-card trace" type="button" data-screen="trace"><span class="mode-emoji">✏️</span><span class="mode-title">Trace Letters</span><span class="mode-copy">Follow with your finger</span></button>
       <button class="mode-card rocket" type="button" data-screen="rocket"><span class="mode-emoji">🚀</span><span class="mode-title">Build Your Rocket</span><span class="mode-copy">Use stars for rocket parts</span></button>
     ` : `
@@ -666,14 +800,17 @@
   function tapHtml() {
     const list = castList();
     const current = buddyById(state.tapLetter) || list[0];
-    const cards = list.map((item) => `<button class="letter-card ${item.letter === current.letter ? "is-active" : ""}" type="button" data-tap="${item.letter}" aria-label="Letter ${displayLetter(item.letter)}">
+    const numbers = state.cast === "numbers";
+    const cards = list.map((item) => `<button class="letter-card ${item.letter === current.letter ? "is-active" : ""}" type="button" data-tap="${item.letter}" aria-label="${numbers ? "Number" : "Letter"} ${displayLetter(item.letter)}">
       ${buddyHtml(item.letter, 64, "idle")}<span class="choice-glyph">${escapeHtml(displayLetter(item.letter))}</span><span class="card-emoji">${item.emoji}</span>
     </button>`).join("");
     return `<section class="mode-screen">
       ${caseToggleHtml()}
+      <p class="mode-prompt" data-testid="mode-prompt">${numbers ? "Tap any number to hear it!" : "Tap any letter to hear it!"}</p>
       <div class="featured-stage">
         <button class="featured-buddy-btn" type="button" data-action="hear-tap">${buddyHtml(current.letter, 180, "happy")}</button>
         <p class="stage-caption"><span class="stage-letter">${escapeHtml(displayLetter(current.letter))}</span><span>${current.emoji} ${escapeHtml(current.word)}</span></p>
+        ${numbers ? countEmojisHtml(current) : ""}
       </div>
       <div class="letter-grid">${cards}</div>
     </section>`;
@@ -741,6 +878,7 @@
     const read = state.read;
     const pics = read.choices.map((item) => `<button class="picture-card" type="button" data-read="${item.word}" aria-label="${item.word}"><span class="picture-emoji">${item.emoji}</span></button>`).join("");
     return `<section class="mode-screen">
+      ${caseToggleHtml()}
       <div class="level2-prompt">
         <p class="word-label">${escapeHtml(state.letterCase === "lower" ? read.word.word.toLowerCase() : read.word.word)}</p>
         <button class="hear-again" type="button" data-action="hear-read">🔊 Hear Word</button>
@@ -768,12 +906,15 @@
   function paradeHtml() {
     const list = castList();
     const current = list[state.paradeIndex] || list[0];
-    const dots = list.map((item, index) => `<span class="parade-dot ${index === state.paradeIndex ? "is-now" : ""} ${index < state.paradeIndex ? "is-done" : ""}" style="background:${item.color}">${escapeHtml(displayLetter(item.letter))}</span>`).join("");
+    const numbers = state.cast === "numbers";
+    const dots = list.map((item, index) => `<button class="parade-dot ${index === state.paradeIndex ? "is-now" : ""} ${index < state.paradeIndex ? "is-done" : ""}" type="button" data-parade-tap="${item.letter}" style="background:${item.color}" aria-label="${numbers ? "Number" : "Letter"} ${displayLetter(item.letter)}">${escapeHtml(displayLetter(item.letter))}</button>`).join("");
     return `<section class="mode-screen parade-screen">
       ${caseToggleHtml()}
+      <p class="mode-prompt" data-testid="mode-prompt">${numbers ? "Tap any number to hear it!" : "Tap any letter to hear it!"}</p>
       <div class="featured-stage parade-stage">
         ${buddyHtml(current.letter, 200, state.paradePlaying ? "talking" : "idle")}
         <p class="stage-caption"><span class="stage-letter">${escapeHtml(displayLetter(current.letter))}</span><span>${current.emoji} ${escapeHtml(current.word)}</span></p>
+        ${numbers ? countEmojisHtml(current) : ""}
       </div>
       <div class="parade-controls">
         <button class="giant-arrow" type="button" data-action="parade-prev" aria-label="Previous letter">◀</button>
@@ -781,6 +922,7 @@
         <button class="giant-arrow" type="button" data-action="parade-next" aria-label="Next letter">▶</button>
       </div>
       <div class="parade-track">${dots}</div>
+      ${paradeCardsHtml(list)}
       ${state.win ? winHtml() : ""}
     </section>`;
   }
@@ -866,18 +1008,43 @@
   }
 
   function render() {
-    root.innerHTML = `${skyHtml()}<div class="app-shell">${hudHtml()}<main class="app-main">${screenHtml()}</main>${footerHtml()}</div>${gateHtml()}`;
-    if (state.screen === "trace" && state.trace && !state.trace.done) {
-      window.requestAnimationFrame(setupTraceCanvas);
+    try {
+      root.innerHTML = `${skyHtml()}<div class="app-shell">${hudHtml()}<main class="app-main">${screenHtml()}</main>${footerHtml()}${gateHtml()}</div>`;
+      if (state.screen === "trace" && state.trace && !state.trace.done) {
+        window.requestAnimationFrame(setupTraceCanvas);
+      }
+      const gateInput = document.getElementById("gate-answer");
+      if (gateInput) gateInput.focus();
+    } catch (err) {
+      state.screen = "home";
+      state.gate = null;
+      state.win = null;
+      root.innerHTML = `${skyHtml()}<div class="app-shell">${hudHtml()}<main class="app-main">${homeHtml()}</main>${footerHtml()}</div>`;
     }
-    const gateInput = document.getElementById("gate-answer");
-    if (gateInput) gateInput.focus();
+  }
+
+  function closestButton(event) {
+    const target = event.target;
+    if (!target) return null;
+    if (typeof target.closest === "function") return target.closest("button");
+    if (target.parentElement && typeof target.parentElement.closest === "function") {
+      return target.parentElement.closest("button");
+    }
+    return null;
+  }
+
+  function tapBuddy(letter) {
+    state.tapLetter = String(letter);
+    markLetter(state.tapLetter);
+    render();
+    playLetter(state.tapLetter);
   }
 
   function onClick(event) {
-    const btn = event.target.closest("button");
+    const btn = closestButton(event);
     if (!btn) return;
     if (btn.dataset.action === "home") { goHome(); return; }
+    try {
     if (btn.dataset.action === "sound") { state.soundOn = !state.soundOn; saveState(); if (!state.soundOn) stopAudio(); render(); return; }
     if (btn.dataset.action === "parents") { openGate({ type: "parents" }); return; }
     if (btn.dataset.gateLink) { openGate({ type: "link", href: btn.dataset.gateLink }); return; }
@@ -886,16 +1053,17 @@
     if (btn.dataset.action === "win-next") { advanceWin(); return; }
     if (btn.dataset.level) { state.level = btn.dataset.level; saveState(); render(); return; }
     if (btn.dataset.cast) { state.cast = btn.dataset.cast; saveState(); render(); return; }
-    if (btn.dataset.case) { state.letterCase = btn.dataset.case; saveState(); render(); return; }
-    if (btn.dataset.screen === "tap") { state.screen = "tap"; state.tapLetter = castList()[0].letter; render(); return; }
+    if (btn.dataset.case) { setLetterCase(btn.dataset.case); return; }
+    if (btn.dataset.screen === "tap") { stopParade(); stopAudio(); state.screen = "tap"; state.tapLetter = castList()[0].letter; render(); return; }
     if (btn.dataset.screen === "find") { startFind(); return; }
     if (btn.dataset.screen === "spell") { startSpell(); return; }
     if (btn.dataset.screen === "read") { startRead(); return; }
     if (btn.dataset.screen === "math") { startMath(); return; }
     if (btn.dataset.screen === "parade") { startParade(); return; }
     if (btn.dataset.screen === "trace") { startTrace(); return; }
-    if (btn.dataset.screen === "rocket") { state.screen = "rocket"; render(); return; }
-    if (btn.dataset.tap) { state.tapLetter = btn.dataset.tap; markLetter(btn.dataset.tap); render(); playLetter(btn.dataset.tap); return; }
+    if (btn.dataset.screen === "rocket") { stopAudio(); state.screen = "rocket"; render(); return; }
+    if (btn.dataset.tap) { tapBuddy(btn.dataset.tap); return; }
+    if (btn.dataset.paradeTap) { tapParade(btn.dataset.paradeTap); return; }
     if (btn.dataset.find) { tapFind(btn.dataset.find); return; }
     if (btn.dataset.spell) { tapSpell(btn.dataset.spell); return; }
     if (btn.dataset.read) { tapRead(btn.dataset.read); return; }
@@ -907,12 +1075,13 @@
     if (btn.dataset.action === "hear-math" && state.math) { playClip("math_prompt", `What is ${state.math.left} plus ${state.math.right}?`); return; }
     if (btn.dataset.action === "hear-trace" && state.trace) { playLetter(state.trace.letter); return; }
     if (btn.dataset.action === "parade-toggle") {
-      if (state.paradePlaying) { paradeToken += 1; state.paradePlaying = false; stopAudio(); render(); }
+      if (state.paradePlaying) { stopParade(); stopAudio(); render(); }
       else runParade(state.paradeIndex);
       return;
     }
     if (btn.dataset.action === "parade-prev") {
       const list = castList();
+      stopParade();
       state.paradeIndex = (state.paradeIndex - 1 + list.length) % list.length;
       render();
       playLetter(list[state.paradeIndex].letter);
@@ -920,13 +1089,20 @@
     }
     if (btn.dataset.action === "parade-next") {
       const list = castList();
+      stopParade();
       state.paradeIndex = (state.paradeIndex + 1) % list.length;
       render();
       playLetter(list[state.paradeIndex].letter);
       return;
     }
     if (btn.dataset.partKind) { equipPart(btn.dataset.partKind, btn.dataset.partId); return; }
-    if (btn.dataset.action === "blast") { state.blast = true; render(); window.setTimeout(() => { state.blast = false; render(); }, 1400); return; }
+    if (btn.dataset.action === "blast") {
+      clearBlastTimer();
+      state.blast = true;
+      render();
+      blastTimer = window.setTimeout(() => { state.blast = false; blastTimer = 0; render(); }, 1400);
+      return;
+    }
     if (btn.dataset.action === "reset") {
       state.stars = 0;
       state.bestStreak = 0;
@@ -935,6 +1111,9 @@
       state.rocket = { nose: "nose-round", window: "win-round", fins: "fin-blue", body: "body-coral", flame: "flame-sun", unlocked: [] };
       saveState();
       render();
+    }
+    } catch (err) {
+      goHome();
     }
   }
 
@@ -986,9 +1165,15 @@
     startSpell,
     tapSpell,
     startTrace,
+    startParade,
+    tapParade,
+    tapBuddy,
+    goHome,
+    setLetterCase,
     openGate,
     closeGate,
     submitGate,
+    audioLog,
     DATA
   };
 })();

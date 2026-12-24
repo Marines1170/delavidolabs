@@ -77,6 +77,20 @@ describe("ABC Rocket Quest phone audit", () => {
     assert.match(appJs, /data-case="lower"/);
     assert.match(appJs, /letterCase === "lower"/);
     assert.match(appJs, />abc</);
+    assert.match(appJs, /Letter case/);
+    assert.match(appJs, /function setLetterCase/);
+  });
+
+  it("hides letter case on number screens and keeps Home as an escape hatch", () => {
+    assert.match(appJs, /function letterScreens/);
+    assert.match(appJs, /data-action="home"/);
+    assert.match(appJs, /🏠/);
+    assert.match(appJs, /Tap any number to hear it!/);
+    assert.match(appJs, /Tap any letter to hear it!/);
+    assert.match(appJs, /count-emojis/);
+    assert.match(appJs, /audioToken/);
+    assert.match(css, /\.home-btn/);
+    assert.match(css, /\.count-emojis/);
   });
 
   it("has more than 30 Level 2 words", () => {
@@ -128,8 +142,11 @@ function createMemoryStorage() {
   };
 }
 
-async function loadAbcApp(search, hash) {
+async function loadAbcApp(search, hash, options) {
+  const opts = options || {};
   const localStorage = createMemoryStorage();
+  const audioPlays = [];
+  const speechLog = [];
   const root = {
     innerHTML: "",
     addEventListener() {}
@@ -156,15 +173,41 @@ async function loadAbcApp(search, hash) {
       };
     }
   };
-  function FakeAudio() {
-    this.play = () => Promise.resolve();
-    this.pause = () => {};
+  function FakeAudio(src) {
+    this.src = src || "";
+    this.currentTime = 0;
+    audioPlays.push(String(this.src));
+    this._pending = null;
+    this.play = () => {
+      if (!opts.holdPlay) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        this._pending = { resolve, reject };
+      });
+    };
+    this.pause = () => {
+      if (this._pending) {
+        const err = new Error("The play() request was interrupted by a call to pause().");
+        err.name = "AbortError";
+        this._pending.reject(err);
+        this._pending = null;
+      }
+    };
+    this.removeAttribute = () => { this.src = ""; };
+    this.load = () => {};
   }
+  function FakeUtterance(text) {
+    this.text = text;
+  }
+  const speechSynthesis = opts.speech ? {
+    speak(utter) { speechLog.push(String(utter && utter.text || "")); },
+    cancel() {}
+  } : null;
   const windowObj = {
     document,
     localStorage,
     location: { search: search || "", hash: hash || "" },
-    speechSynthesis: null,
+    speechSynthesis,
+    SpeechSynthesisUtterance: FakeUtterance,
     setTimeout,
     clearTimeout,
     requestAnimationFrame(fn) { return setTimeout(fn, 0); },
@@ -179,6 +222,7 @@ async function loadAbcApp(search, hash) {
     fetch: () => Promise.resolve({ json: () => Promise.resolve({}) }),
     URLSearchParams,
     Audio: FakeAudio,
+    SpeechSynthesisUtterance: FakeUtterance,
     console,
     setTimeout,
     clearTimeout,
@@ -193,7 +237,7 @@ async function loadAbcApp(search, hash) {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   assert.ok(windowObj.ABC_APP, "ABC_APP should boot");
-  return { app: windowObj.ABC_APP, root, windowObj };
+  return { app: windowObj.ABC_APP, root, windowObj, audioPlays, speechLog };
 }
 
 function extractSpellChoices(markup) {
@@ -326,6 +370,61 @@ describe("Build the Word letter-by-letter", () => {
     assert.doesNotMatch(root.innerHTML, /You built it!/);
     assert.match(root.innerHTML, /Tap letter 1 of 4/);
     assert.ok(app.state.spell.choices.includes("F"));
+  });
+});
+
+describe("Tap audio order and case toggle", () => {
+  it("plays 1 then 2 then 3 with no off-by-one lag after rapid taps", async () => {
+    const { app, audioPlays, speechLog } = await loadAbcApp("", "", { holdPlay: true, speech: true });
+    app.state.cast = "numbers";
+    app.state.screen = "tap";
+    audioPlays.length = 0;
+    app.audioLog.length = 0;
+    app.tapBuddy("1");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    app.tapBuddy("2");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    app.tapBuddy("3");
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    const played = Array.from(app.audioLog).filter((src) => /\/audio\/[0-9]+\.mp3$/.test(src));
+    assert.deepEqual(played, ["./audio/1.mp3", "./audio/2.mp3", "./audio/3.mp3"]);
+    assert.equal(played[played.length - 1], "./audio/3.mp3");
+    assert.equal(app.state.tapLetter, "3");
+    assert.deepEqual(Array.from(speechLog), [], `stale fallback speech leaked: ${speechLog.join(" | ")}`);
+  });
+
+  it("only changes letter case when ABC/abc is toggled", async () => {
+    const { app, root } = await loadAbcApp();
+    app.state.screen = "parade";
+    app.state.cast = "letters";
+    app.setLetterCase("lower");
+    assert.equal(app.state.letterCase, "lower");
+    assert.equal(app.state.screen, "parade");
+    assert.match(root.innerHTML, /Tap any letter to hear it!/);
+    assert.match(root.innerHTML, /Letter case/);
+    assert.match(root.innerHTML, /data-parade-tap="A"/);
+    assert.match(root.innerHTML, />a</);
+    app.setLetterCase("upper");
+    assert.equal(app.state.letterCase, "upper");
+    assert.equal(app.state.screen, "parade");
+  });
+
+  it("hides ABC/abc on 123 Parade and shows seven countable flowers", async () => {
+    const { app, root } = await loadAbcApp();
+    app.state.cast = "numbers";
+    app.startParade();
+    app.tapParade("7");
+    assert.equal(app.state.screen, "parade");
+    assert.doesNotMatch(root.innerHTML, /data-case="lower"/);
+    assert.doesNotMatch(root.innerHTML, />abc</);
+    assert.match(root.innerHTML, /Tap any number to hear it!/);
+    assert.match(root.innerHTML, /data-testid="count-emojis"/);
+    assert.match(root.innerHTML, /data-count="7"/);
+    assert.equal((root.innerHTML.match(/class="count-emoji"/g) || []).length, 7);
+    assert.match(root.innerHTML, /🌸/);
+    app.goHome();
+    assert.equal(app.state.screen, "home");
+    assert.match(root.innerHTML, /ABC Rocket Quest/);
   });
 });
 
