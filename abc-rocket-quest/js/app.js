@@ -313,34 +313,54 @@
     }
   }
 
-  function startSpell() {
-    const word = DATA.WORDS[Math.floor(Math.random() * DATA.WORDS.length)];
-    const missingIndex = Math.floor(Math.random() * word.letters.length);
-    const needed = word.letters[missingIndex];
+  function spellChoiceCount() {
+    return state.stars >= 3 ? 4 : 3;
+  }
+  function spellChoicesForStep(word, step) {
+    const needed = word.letters[step];
     const pool = DATA.LETTERS.map((item) => item.letter);
+    return pickChoices(needed, pool, spellChoiceCount());
+  }
+  function spellPrompt(spell) {
+    return `Tap letter ${spell.step + 1} of ${spell.word.letters.length}`;
+  }
+  function startSpell(forced) {
+    const forcedName = typeof forced === "string" ? forced.toUpperCase() : "";
+    const word = (forcedName && DATA.WORDS.find((item) => item.word === forcedName))
+      || DATA.WORDS[Math.floor(Math.random() * DATA.WORDS.length)];
     state.spell = {
       word,
-      missingIndex,
-      filled: {},
-      choices: pickChoices(needed, pool, 3),
+      step: 0,
+      filled: [],
+      choices: spellChoicesForStep(word, 0),
       won: false,
       moods: {}
     };
     state.screen = "spell";
     state.win = null;
+    state.feedback = "";
     render();
     playClip("spell_prompt", "Let's build the word!").then(() => playWord(word.word));
   }
   function tapSpell(letter) {
     if (!state.spell || state.spell.won) return;
-    const needed = state.spell.word.letters[state.spell.missingIndex];
+    const needed = state.spell.word.letters[state.spell.step];
     if (letter === needed) {
-      state.spell.won = true;
-      state.spell.filled[state.spell.missingIndex] = letter;
-      markWord(state.spell.word.word);
+      state.spell.filled[state.spell.step] = letter;
       markLetter(letter);
-      state.feedback = "You built it!";
-      startWin("spell");
+      state.spell.moods = {};
+      state.spell.step += 1;
+      if (state.spell.step >= state.spell.word.letters.length) {
+        state.spell.won = true;
+        markWord(state.spell.word.word);
+        state.feedback = "You built it!";
+        startWin("spell");
+      } else {
+        state.feedback = "";
+        state.spell.choices = spellChoicesForStep(state.spell.word, state.spell.step);
+        render();
+        playLetter(letter);
+      }
     } else {
       state.spell.moods[letter] = "wiggle";
       state.feedback = "Almost! Try another letter.";
@@ -680,26 +700,39 @@
 
   function spellHtml() {
     const spell = state.spell;
+    const displayWord = state.letterCase === "lower" ? spell.word.word.toLowerCase() : spell.word.word;
     const slots = spell.word.letters.map((letter, index) => {
-      if (!spell.won) {
-        return `<div class="word-slot is-missing" data-testid="blank-slot">?</div>`;
+      const filled = spell.won || index < spell.step;
+      if (filled) {
+        const shown = displayLetter(spell.filled[index] || letter);
+        return `<div class="word-slot is-filled" data-testid="filled-slot">${escapeHtml(shown)}</div>`;
       }
-      return `<div class="word-slot">${buddyHtml(letter, 64, "happy")}</div>`;
+      const active = index === spell.step ? " is-active" : "";
+      return `<div class="word-slot is-missing${active}" data-testid="blank-slot"${index === spell.step ? ' data-active="yes"' : ""}>?</div>`;
     }).join("");
-    const choices = spell.choices.map((letter) => `<button class="choice-card" type="button" data-spell="${letter}" aria-label="Letter ${displayLetter(letter)}" data-answer="${letter === spell.word.letters[spell.missingIndex] ? "yes" : "no"}">
+    const needed = spell.won ? "" : spell.word.letters[spell.step];
+    const choices = spell.won ? "" : spell.choices.map((letter) => `<button class="choice-card" type="button" data-spell="${letter}" aria-label="Letter ${displayLetter(letter)}" data-answer="${letter === needed ? "yes" : "no"}">
       ${buddyHtml(letter, 72, spell.moods[letter] || "idle")}
       <span class="choice-glyph">${escapeHtml(displayLetter(letter))}</span>
     </button>`).join("");
+    const prompt = spell.won
+      ? ""
+      : `<p class="spell-step-prompt" data-testid="spell-prompt">${escapeHtml(spellPrompt(spell))}</p>`;
+    const confetti = spell.won
+      ? `<div class="confetti" data-testid="spell-confetti" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>`
+      : "";
     return `<section class="mode-screen spell-screen">
       ${caseToggleHtml()}
       <div class="level2-prompt">
         <div class="word-picture" aria-hidden="true">${spell.word.emoji}</div>
-        ${spell.won ? `<p class="word-label" data-testid="solved-word">${escapeHtml(state.letterCase === "lower" ? spell.word.word.toLowerCase() : spell.word.word)}</p>` : ""}
+        ${spell.won ? `<p class="word-label" data-testid="solved-word">${escapeHtml(displayWord)}</p>` : ""}
         <button class="hear-again" type="button" data-action="hear-spell">🔊 Hear Word</button>
       </div>
       <div class="word-slots" data-testid="spell-slots">${slots}</div>
+      ${prompt}
       <p class="feedback">${escapeHtml(state.feedback)}</p>
-      ${spell.won ? "" : `<div class="choice-row count-3" data-testid="spell-choices">${choices}</div>`}
+      ${spell.won ? "" : `<div class="choice-row count-${spell.choices.length}" data-testid="spell-choices">${choices}</div>`}
+      ${confetti}
       ${spell.won ? winHtml() : ""}
     </section>`;
   }
@@ -911,15 +944,17 @@
     if (params.get("level") === "level2") state.level = "level2";
     if (params.get("case") === "lower") state.letterCase = "lower";
     if (screen === "find") startFind();
-    else if (screen === "spell") { state.level = "level2"; startSpell(); }
+    else if (screen === "spell") { state.level = "level2"; startSpell(params.get("word")); }
     else if (screen === "trace") startTrace();
     else if (screen === "rocket") { state.screen = "rocket"; render(); }
     else if (screen === "win") {
       state.level = "level2";
-      startSpell();
+      startSpell(params.get("word"));
       if (state.spell) {
+        state.spell.filled = state.spell.word.letters.slice();
+        state.spell.step = state.spell.word.letters.length;
         state.spell.won = true;
-        state.spell.filled[state.spell.missingIndex] = state.spell.word.letters[state.spell.missingIndex];
+        state.feedback = "You built it!";
         startWin("spell");
       }
     } else if (screen === "gate") {
@@ -943,6 +978,7 @@
     state,
     startFind,
     startSpell,
+    tapSpell,
     startTrace,
     openGate,
     submitGate,
