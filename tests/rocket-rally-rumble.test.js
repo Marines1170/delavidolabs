@@ -149,7 +149,9 @@ describe("Rocket Rally Rumble", () => {
     const level2 = RRR.createGame({ mode: "sector", wave: 2, seed: 1, w: 375, h: 812 });
     assert.equal(level1.waveTitle, "Asteroid Ambush");
     assert.equal(level2.waveTitle, "Meteor Crossfire");
-    assert.ok(level1.crystals.length >= 3);
+    assert.equal(level1.invaders.length, 8);
+    assert.ok(level1.crystals.length >= 3 && level1.crystals.length <= 4);
+    assert.equal(level2.invaders.length, 10);
     assert.ok(level2.crystals.length > level1.crystals.length);
     assert.ok(level1.scriptedDrops.some((d) => d.kind === "spread"));
     assert.ok(level1.scriptedDrops.some((d) => d.kind === "shield"));
@@ -326,9 +328,10 @@ describe("Rocket Rally Rumble", () => {
     assert.equal(level3.arena, "classic360");
     assert.ok(Math.abs(level3.ship.x - 187.5) < 1);
     assert.ok(level3.ship.y > 200 && level3.ship.y < 420);
-    assert.ok(level3.crystals.length >= 8);
-    const leftish = level3.crystals.some((c) => c.x < 80);
-    const rightish = level3.crystals.some((c) => c.x > 295);
+    assert.equal(level3.crystals.length + level3.invaders.length, 10);
+    const incoming = level3.crystals.concat(level3.invaders);
+    const leftish = incoming.some((c) => c.x < 80);
+    const rightish = incoming.some((c) => c.x > 295);
     assert.ok(leftish && rightish);
     RRR.tick(level3, 0.05, { right: true });
     assert.ok(level3.ship.heading > 0);
@@ -349,37 +352,92 @@ describe("Rocket Rally Rumble", () => {
     assert.ok(game.bullets.length > 0);
   });
 
-  it("does not finish a wave early and spawns reinforcements before 60 seconds", () => {
-    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 12, skipSpawn: true, w: 375, h: 680 });
-    const inv = RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 90, hp: 1 });
-    game.waveTime = 20;
-    RRR.damageInvader(game, inv, 9, true);
-    for (let i = 0; i < 4; i += 1) RRR.tick(game, 0.05, {});
-    assert.equal(game.status, "playing");
-    assert.equal(game.waveCleared, false);
-    assert.ok(game.reinforceCount >= 1);
-    assert.ok(game.invaders.some((unit) => unit.alive) || game.crystals.some((crystal) => crystal.alive));
-    assert.ok(game.popups.some((p) => /REINFORCEMENTS!/.test(p.text)));
-    assert.equal(RRR.waveDuration(1), 60);
-    assert.equal(RRR.formatWaveClock(58), "0:58");
-    assert.match(html, /id="hud-timer"/);
+  it("slows enemy ships and fire, caps early shots, and keeps formations spacious", () => {
+    assert.ok(RRR.ENEMY_MOVE_SCALE >= 0.6 && RRR.ENEMY_MOVE_SCALE <= 0.65);
+    assert.ok(RRR.ENEMY_SHOT_SPEED_SCALE >= 0.6 && RRR.ENEMY_SHOT_SPEED_SCALE <= 0.65);
+    assert.ok(RRR.ENEMY_FIRE_RATE_SCALE >= 0.5 && RRR.ENEMY_FIRE_RATE_SCALE <= 0.6);
+    assert.equal(RRR.maxEnemyShots(1), 2);
+    assert.equal(RRR.maxEnemyShots(2), 2);
+    assert.equal(RRR.maxEnemyShots(3), 2);
+    const level1 = RRR.createGame({ mode: "sector", wave: 1, seed: 2, w: 375, h: 680 });
+    const level2 = RRR.createGame({ mode: "sector", wave: 2, seed: 2, w: 375, h: 680 });
+    const level4 = RRR.createGame({ mode: "sector", wave: 4, seed: 2, w: 375, h: 680 });
+    const later = RRR.createGame({ mode: "sector", wave: 20, seed: 2, w: 375, h: 680 });
+    assert.equal(level1.invaders.length, 8);
+    assert.equal(level2.invaders.length, 10);
+    assert.equal(level4.invaders.length, 10);
+    assert.ok(later.invaders.length <= 14);
+    assert.ok(level1.invaders[0].vy < 8);
+    const shotGame = RRR.createGame({ mode: "sector", wave: 1, seed: 8, skipSpawn: true, w: 375, h: 680 });
+    for (let i = 0; i < 8; i += 1) {
+      const inv = RRR.spawnInvader(shotGame, { kind: "grunt", x: 60 + i * 32, y: 100, hp: 4, phase: 0 });
+      inv.fireCd = 0;
+    }
+    for (let i = 0; i < 6; i += 1) RRR.tick(shotGame, 0.05, {});
+    assert.ok(shotGame.enemyShots.length <= 2);
+    if (shotGame.enemyShots[0]) {
+      assert.ok(shotGame.enemyShots[0].vy < 90);
+    }
+    assert.match(html, /id="hud-score"/);
+    assert.match(html, /POINTS/);
+    assert.match(html, /id="hud-targets"/);
+    assert.match(css, /\.points-pill/);
   });
 
-  it("completes a wave cleanly once 60 seconds have elapsed and threats are cleared", () => {
-    const game = RRR.createGame({ mode: "daily", date: "2026-12-24", seed: 4, skipSpawn: true, w: 375, h: 680 });
-    const inv = RRR.spawnInvader(game, { kind: "grunt", x: 160, y: 100, hp: 1 });
-    game.waveTime = 60;
-    RRR.damageInvader(game, inv, 9, true);
+  it("awards points for each destroyed target and completes the level when none remain", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 12, skipSpawn: true, w: 375, h: 680 });
+    const scout = RRR.spawnInvader(game, { kind: "scout", x: 120, y: 90, hp: 1 });
+    const cruiser = RRR.spawnInvader(game, { kind: "cruiser", x: 220, y: 90, hp: 1 });
+    cruiser.shield = 0;
+    game.targetsTotal = 2;
+    const before = game.score;
+    RRR.damageInvader(game, scout, 9, true);
+    assert.ok(game.score >= before + 100);
+    assert.ok(game.popups.some((p) => p.score && /\+100/.test(p.text)));
+    RRR.tick(game, 0.05, {});
+    assert.equal(game.status, "playing");
+    assert.equal(RRR.remainingTargetCount(game), 1);
+    RRR.damageInvader(game, cruiser, 9, true);
+    assert.ok(game.popups.some((p) => p.score && /\+150/.test(p.text)));
     for (let i = 0; i < 4; i += 1) RRR.tick(game, 0.05, {});
     assert.equal(game.waveCleared, true);
-    assert.ok(game.status === "victory" || game.status === "waveclear");
+    assert.equal(game.status, "waveclear");
     assert.equal(game.reinforceCount || 0, 0);
+    assert.equal(game.targetsLeft, 0);
+    RRR.startNextWave(game);
+    assert.equal(game.wave, 2);
+    assert.equal(game.status, "playing");
+    assert.equal(game.invaders.length, 10);
+    assert.match(html, /Level Complete!/);
+    assert.match(appJs, /Points earned/);
   });
 
-  it("ends the run immediately if all lives are lost before 60 seconds", () => {
+  it("awards crystal smash points and still completes Daily and Endless levels", () => {
+    const crystalGame = RRR.createGame({ mode: "sector", wave: 1, seed: 5, skipSpawn: true, w: 375, h: 680 });
+    const crystal = RRR.spawnCrystal(crystalGame, { x: 180, y: 160, hp: 1, color: "gold", r: 18 });
+    const before = crystalGame.score;
+    RRR.shatterCrystal(crystalGame, crystal);
+    assert.ok(crystalGame.score >= before + 250);
+    assert.ok(crystalGame.popups.some((p) => p.score && /\+250/.test(p.text)));
+    const daily = RRR.createGame({ mode: "daily", date: "2026-12-24", seed: 4, skipSpawn: true, w: 375, h: 680 });
+    const dailyInv = RRR.spawnInvader(daily, { kind: "grunt", x: 160, y: 100, hp: 1 });
+    RRR.damageInvader(daily, dailyInv, 9, true);
+    for (let i = 0; i < 4; i += 1) RRR.tick(daily, 0.05, {});
+    assert.equal(daily.waveCleared, true);
+    assert.equal(daily.status, "victory");
+    const endless = RRR.createGame({ mode: "endless", wave: 1, seed: 6, skipSpawn: true, w: 375, h: 680 });
+    const endlessInv = RRR.spawnInvader(endless, { kind: "scout", x: 170, y: 110, hp: 1 });
+    RRR.damageInvader(endless, endlessInv, 9, true);
+    for (let i = 0; i < 4; i += 1) RRR.tick(endless, 0.05, {});
+    assert.equal(endless.status, "waveclear");
+    RRR.startNextWave(endless);
+    assert.equal(endless.wave, 2);
+    assert.equal(endless.status, "playing");
+  });
+
+  it("ends the run immediately if all lives are lost before the level is cleared", () => {
     const game = RRR.createGame({ mode: "sector", wave: 2, seed: 9, skipSpawn: true, w: 375, h: 680 });
     RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 90, hp: 4 });
-    game.waveTime = 18;
     game.shield = 0;
     RRR.tick(game, 0.05, {});
     assert.equal(game.status, "gameover");

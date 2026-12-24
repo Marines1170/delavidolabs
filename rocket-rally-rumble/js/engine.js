@@ -37,6 +37,15 @@
   const SPEED_LABELS = { relaxed: "Relaxed", normal: "Normal", fast: "Fast" };
   const SPEED_MULTIPLIERS = { relaxed: 0.68, normal: 1, fast: 1.38 };
   const BASE_PACE = 0.52;
+  const ENEMY_MOVE_SCALE = 0.62;
+  const ENEMY_SHOT_SPEED_SCALE = 0.62;
+  const ENEMY_FIRE_RATE_SCALE = 0.55;
+  const SCORE_SCOUT = 100;
+  const SCORE_GRUNT = 100;
+  const SCORE_CRUISER = 150;
+  const SCORE_CRYSTAL = 250;
+  const SCORE_SMASH = 250;
+  const SCORE_POPUP_LIFE = 0.9;
   const TIME_SLOW_SCALE = 0.42;
   const TIME_SLOW_DURATION = 5;
   const BOMB_MAX = 3;
@@ -301,23 +310,51 @@
     return game._id;
   }
 
-  const MIN_WAVE_SECONDS = 60;
-
-  function waveDuration() {
-    return MIN_WAVE_SECONDS;
+  function invaderPoints(kind) {
+    if (kind === "cruiser") return SCORE_CRUISER;
+    return SCORE_SCOUT;
   }
 
-  function waveTimeLeft(game) {
-    const duration = game && game.waveDuration ? game.waveDuration : MIN_WAVE_SECONDS;
-    const elapsed = game && game.waveTime ? game.waveTime : 0;
-    return Math.max(0, duration - elapsed);
+  function remainingTargetCount(game) {
+    if (!game) return 0;
+    let count = 0;
+    (game.invaders || []).forEach(function (inv) {
+      if (inv.alive) count += 1;
+    });
+    (game.crystals || []).forEach(function (crystal) {
+      if (crystal.alive) count += 1;
+    });
+    if (game.boss && game.boss.alive) count += 1;
+    return count;
   }
 
-  function formatWaveClock(seconds) {
-    const total = Math.max(0, Math.ceil(Number(seconds) || 0));
-    const mins = Math.floor(total / 60);
-    const secs = total % 60;
-    return mins + ":" + String(secs).padStart(2, "0");
+  function destroyedTargetCount(game) {
+    const total = game && game.targetsTotal ? game.targetsTotal : 0;
+    return Math.max(0, total - remainingTargetCount(game));
+  }
+
+  function maxEnemyShots(wave) {
+    const level = Math.max(1, wave || 1);
+    if (level <= 3) return 2;
+    if (level <= 10) return 3;
+    return 4;
+  }
+
+  function enemyFireDelay(game) {
+    const base = 2.4 + (game && game.rng ? game.rng() : 0.5) * 1.6;
+    return base / ENEMY_FIRE_RATE_SCALE;
+  }
+
+  function levelShipCount(wave) {
+    if (isBossWave(wave)) return 6;
+    if (wave <= 1) return 8;
+    if (wave <= 4) return 10;
+    return Math.min(14, 10 + Math.floor((wave - 4) / 5));
+  }
+
+  function formatPoints(score) {
+    const n = Math.max(0, Math.round(Number(score) || 0));
+    return n.toLocaleString("en-US");
   }
 
   function isBossWave(wave) {
@@ -334,8 +371,8 @@
       kind: spec.kind || "grunt",
       x: spec.x,
       y: spec.y,
-      vx: spec.vx || 0,
-      vy: spec.vy || 18,
+      vx: (spec.vx || 0) * ENEMY_MOVE_SCALE,
+      vy: (spec.vy || 18) * ENEMY_MOVE_SCALE,
       r: spec.kind === "cruiser" ? 18 : spec.kind === "scout" ? 12 : 14,
       hp: spec.hp || (spec.kind === "cruiser" ? 3 : 1),
       maxHp: spec.hp || (spec.kind === "cruiser" ? 3 : 1),
@@ -344,7 +381,7 @@
       dive: spec.kind === "scout",
       phase: spec.phase || 0,
       homeX: spec.x,
-      fireCd: 1.2 + (spec.phase || 0)
+      fireCd: (2.2 + (spec.phase || 0) * 0.35) / ENEMY_FIRE_RATE_SCALE
     };
     game.invaders.push(inv);
     return inv;
@@ -355,8 +392,8 @@
       id: nextId(game),
       x: spec.x,
       y: spec.y,
-      vx: spec.vx || 0,
-      vy: spec.vy || 22,
+      vx: (spec.vx || 0) * ENEMY_MOVE_SCALE,
+      vy: (spec.vy || 22) * ENEMY_MOVE_SCALE,
       r: spec.r || 18,
       hp: spec.hp || 2,
       maxHp: spec.hp || 2,
@@ -404,24 +441,24 @@
 
   function spawnShowcaseLevel1(game) {
     const w = game.w;
-    const cols = 6;
-    const left = 38;
-    const gapX = (w - 76) / (cols - 1);
-    for (let r = 0; r < 3; r += 1) {
+    const cols = 4;
+    const left = 52;
+    const gapX = (w - 104) / (cols - 1);
+    for (let r = 0; r < 2; r += 1) {
       for (let c = 0; c < cols; c += 1) {
         spawnInvader(game, {
-          kind: r === 0 ? "scout" : r === 2 ? "cruiser" : "grunt",
+          kind: r === 0 ? "scout" : c === 1 || c === 2 ? "cruiser" : "grunt",
           x: left + c * gapX,
-          y: 92 + r * 46,
-          vy: 8,
-          phase: c * 0.4 + r
+          y: 96 + r * 52,
+          vy: 7,
+          phase: c * 0.45 + r
         });
       }
     }
-    spawnCrystal(game, { x: w * 0.5, y: 168, vx: 28, vy: 18, hp: 2, color: "gold", r: 24, heavy: true, gravity: true });
-    spawnCrystal(game, { x: w * 0.22, y: 210, vx: -36, vy: 22, hp: 2, color: "cyan", r: 18 });
-    spawnCrystal(game, { x: w * 0.78, y: 198, vx: 34, vy: -16, hp: 4, color: "purple", r: 20, armored: true, split: true });
-    spawnCrystal(game, { x: w * 0.38, y: 250, vx: 22, vy: 26, hp: 2, color: "cyan", r: 16 });
+    spawnCrystal(game, { x: w * 0.5, y: 214, vx: 22, vy: 14, hp: 2, color: "gold", r: 22, heavy: true, gravity: true });
+    spawnCrystal(game, { x: w * 0.22, y: 248, vx: -26, vy: 16, hp: 2, color: "cyan", r: 17 });
+    spawnCrystal(game, { x: w * 0.78, y: 236, vx: 24, vy: -12, hp: 4, color: "purple", r: 19, armored: true, split: true });
+    spawnCrystal(game, { x: w * 0.38, y: 286, vx: 16, vy: 18, hp: 2, color: "cyan", r: 15 });
     game.scriptedDrops = [
       { t: 2.4, kind: "spread", x: w * 0.32 },
       { t: 6.8, kind: "shield", x: w * 0.68 }
@@ -430,27 +467,24 @@
 
   function spawnShowcaseLevel2(game) {
     const w = game.w;
-    for (let i = 0; i < 8; i += 1) {
-      const a = (Math.PI * 2 * i) / 8;
+    for (let i = 0; i < 6; i += 1) {
+      const a = (Math.PI * 2 * i) / 6;
       spawnCrystal(game, {
-        x: w * 0.5 + Math.cos(a) * 92,
-        y: 210 + Math.sin(a) * 54,
-        vx: Math.cos(a + 1.2) * 48,
-        vy: Math.sin(a + 1.2) * 36,
+        x: w * 0.5 + Math.cos(a) * 88,
+        y: 228 + Math.sin(a) * 42,
+        vx: Math.cos(a + 1.2) * 36,
+        vy: Math.sin(a + 1.2) * 26,
         hp: 2,
         color: crystalColor(i),
         r: 15 + (i % 3) * 2,
-        spinSpeed: 3.6
+        spinSpeed: 2.8
       });
     }
-    spawnCrystal(game, { x: 48, y: 168, vx: 92, vy: 8, hp: 4, color: "gold", r: 26, heavy: true, gravity: true, armored: true, split: true });
-    spawnCrystal(game, { x: w - 48, y: 248, vx: -96, vy: -10, hp: 4, color: "purple", r: 26, heavy: true, armored: true, split: true });
-    for (let c = 0; c < 4; c += 1) {
-      spawnInvader(game, { kind: "scout", x: 46, y: 108 + c * 38, vy: 12, phase: c });
-      spawnInvader(game, { kind: "scout", x: w - 46, y: 120 + c * 38, vy: 12, phase: c + 1 });
-    }
+    spawnCrystal(game, { x: 54, y: 188, vx: 58, vy: 6, hp: 4, color: "gold", r: 24, heavy: true, gravity: true, armored: true, split: true });
+    spawnCrystal(game, { x: w - 54, y: 268, vx: -56, vy: -8, hp: 4, color: "purple", r: 24, heavy: true, armored: true, split: true });
     for (let c = 0; c < 5; c += 1) {
-      spawnInvader(game, { kind: c === 2 ? "cruiser" : "grunt", x: 78 + c * 54, y: 86, vy: 7, phase: c * 0.5 });
+      spawnInvader(game, { kind: "scout", x: 48 + c * ((w - 96) / 4), y: 92, vy: 8, phase: c * 0.4 });
+      spawnInvader(game, { kind: c === 2 ? "cruiser" : "grunt", x: 48 + c * ((w - 96) / 4), y: 144, vy: 6, phase: c * 0.5 + 1 });
     }
     game.scriptedDrops = [
       { t: 3.2, kind: "nova", x: w * 0.5 },
@@ -472,15 +506,15 @@
     const w = game.w;
     const h = game.h;
     placeClassicShip(game);
-    for (let i = 0; i < 10; i += 1) {
-      const a = (Math.PI * 2 * i) / 10;
-      const edgeX = w * 0.5 + Math.cos(a) * (w * 0.52);
-      const edgeY = h * 0.46 + Math.sin(a) * (h * 0.42);
+    for (let i = 0; i < 7; i += 1) {
+      const a = (Math.PI * 2 * i) / 7;
+      const edgeX = w * 0.5 + Math.cos(a) * (w * 0.5);
+      const edgeY = h * 0.46 + Math.sin(a) * (h * 0.38);
       spawnCrystal(game, {
         x: clamp(edgeX, 18, w - 18),
         y: clamp(edgeY, 70, h - 150),
-        vx: -Math.cos(a) * 34 + Math.sin(a) * 10,
-        vy: -Math.sin(a) * 28,
+        vx: -Math.cos(a) * 26 + Math.sin(a) * 8,
+        vy: -Math.sin(a) * 20,
         hp: i % 4 === 0 ? 4 : 2,
         color: crystalColor(i),
         r: 15 + (i % 3) * 3,
@@ -488,16 +522,16 @@
         gravity: i === 0,
         armored: i % 4 === 0,
         split: i % 4 === 0,
-        spinSpeed: 2.2
+        spinSpeed: 1.8
       });
     }
-    for (let i = 0; i < 4; i += 1) {
-      const a = (Math.PI * 2 * i) / 4 + 0.4;
+    for (let i = 0; i < 3; i += 1) {
+      const a = (Math.PI * 2 * i) / 3 + 0.5;
       spawnInvader(game, {
-        kind: i % 2 ? "scout" : "grunt",
-        x: clamp(w * 0.5 + Math.cos(a) * (w * 0.42), 24, w - 24),
-        y: clamp(h * 0.46 + Math.sin(a) * (h * 0.28), 80, h - 180),
-        vy: 6,
+        kind: i === 1 ? "cruiser" : i === 0 ? "scout" : "grunt",
+        x: clamp(w * 0.5 + Math.cos(a) * (w * 0.38), 24, w - 24),
+        y: clamp(h * 0.46 + Math.sin(a) * (h * 0.24), 80, h - 180),
+        vy: 5,
         phase: i
       });
     }
@@ -518,7 +552,6 @@
     game.popups = [];
     game.boss = null;
     game.waveTime = 0;
-    game.waveDuration = waveDuration(wave);
     game.waveCleared = false;
     game.reinforceCount = 0;
     game.scriptedDrops = [];
@@ -532,32 +565,35 @@
     } else if (wave === 3 && game.mode !== "daily") {
       spawnShowcaseLevel3(game);
     } else {
-      const rows = boss ? 2 : 2 + Math.min(3, Math.floor((wave - 1) / 8));
-      const cols = 5 + (wave > 12 ? 1 : 0);
-      const left = 42;
-      const gapX = (game.w - 84) / Math.max(1, cols - 1);
+      const ships = levelShipCount(wave);
+      const cols = ships <= 8 ? 4 : 5;
+      const rows = Math.ceil(ships / cols);
+      const left = 48;
+      const gapX = (game.w - 96) / Math.max(1, cols - 1);
+      let spawned = 0;
       for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < cols; c += 1) {
+        for (let c = 0; c < cols && spawned < ships; c += 1) {
           const kind = r === 0 && wave >= 3 ? "scout" : r === rows - 1 && wave >= 4 ? "cruiser" : "grunt";
           spawnInvader(game, {
             kind: kind,
             x: left + c * gapX,
-            y: 78 + r * 42,
-            vy: 10 + wave * 0.35,
+            y: 88 + r * 48,
+            vy: 8 + wave * 0.18,
             phase: rng() * Math.PI * 2
           });
+          spawned += 1;
         }
       }
-      const crystalCount = boss ? 3 : 3 + (wave % 3);
+      const crystalCount = boss ? 3 : 3 + (wave % 2);
       for (let i = 0; i < crystalCount; i += 1) {
         spawnCrystal(game, {
-          x: 50 + rng() * (game.w - 100),
-          y: 150 + rng() * 160,
-          vx: (rng() - 0.5) * 70,
-          vy: 18 + rng() * 22,
+          x: 56 + rng() * (game.w - 112),
+          y: 168 + rng() * 120,
+          vx: (rng() - 0.5) * 48,
+          vy: 14 + rng() * 16,
           hp: 2 + (wave > 10 ? 1 : 0) + (i === 0 && wave >= 3 ? 2 : 0),
           color: crystalColor(i + wave),
-          r: 16 + rng() * 6,
+          r: 16 + rng() * 5,
           gravity: i === 0 && wave >= 3,
           armored: i === 0 && wave >= 4,
           split: i === 0 && wave >= 4,
@@ -566,6 +602,8 @@
       }
     }
     if (boss) spawnBoss(game, wave);
+    game.targetsTotal = remainingTargetCount(game);
+    game.targetsLeft = game.targetsTotal;
     game.events.push({ type: "wave-start", wave: wave, boss: boss, title: game.waveTitle });
   }
 
@@ -594,7 +632,8 @@
       comboTimer: 0,
       time: 0,
       waveTime: 0,
-      waveDuration: waveDuration(wave),
+      targetsTotal: 0,
+      targetsLeft: 0,
       fireCd: 0,
       shake: 0,
       hitStop: 0,
@@ -614,6 +653,7 @@
       manualFire: false,
       arena: "lanes",
       flash: 0,
+      scorePulse: 0,
       debris: [],
       missiles: [],
       rails: [],
@@ -645,6 +685,8 @@
       events: [],
       waveCleared: false,
       reinforceCount: 0,
+      targetsTotal: 0,
+      targetsLeft: 0,
       paused: false
     };
     game.multiplier = overdriveMultiplier(game.overdrive);
@@ -769,7 +811,20 @@
   }
 
   function popup(game, x, y, text, color) {
-    game.popups.push({ x: x, y: y, text: text, color: color || "#ffd21f", life: 1.05, banner: true });
+    game.popups.push({ x: x, y: y, text: text, color: color || "#ffd21f", life: 1.05, maxLife: 1.05, banner: true });
+  }
+
+  function scorePopup(game, x, y, gained) {
+    game.popups.push({
+      x: x,
+      y: y - 10,
+      text: "+" + gained,
+      color: "#ffe566",
+      life: SCORE_POPUP_LIFE,
+      maxLife: SCORE_POPUP_LIFE,
+      score: true
+    });
+    game.scorePulse = 0.28;
   }
 
   function spawnDebris(game, x, y, color, n) {
@@ -899,7 +954,8 @@
     inv.hp -= dmg;
     if (inv.hp <= 0) {
       inv.alive = false;
-      const gained = awardScore(game, fromChain ? 80 : 50);
+      const gained = awardScore(game, invaderPoints(inv.kind));
+      scorePopup(game, inv.x, inv.y, gained);
       game.combo += 1;
       game.comboTimer = 1.4;
       addOverdrive(game, fromChain ? 10 : 6);
@@ -1013,14 +1069,15 @@
 
     const coinBurst = 4 + hits + chainedCount;
     for (let i = 0; i < coinBurst; i += 1) spawnPickup(game, crystal.x, crystal.y, 1);
-    const bonus = awardScore(game, 120 + hits * 40 + chainedCount * 60);
+    const bonus = awardScore(game, SCORE_CRYSTAL + hits * 40 + chainedCount * 60);
+    scorePopup(game, crystal.x, crystal.y, SCORE_CRYSTAL);
     addOverdrive(game, 16 + hits * 3);
     game.combo += 1 + hits;
     game.comboTimer = 1.6;
     if (chainedCount > 0 || hits >= 3) {
-      popup(game, crystal.x, crystal.y - 22, "CHAIN CLEAR! +" + Math.max(500, bonus), "#ffd21f");
+      popup(game, crystal.x, crystal.y - 36, "CHAIN CLEAR! +" + Math.max(500, bonus), "#ffd21f");
     } else if (crystal.gravity) {
-      popup(game, crystal.x, crystal.y - 22, "GRAVITY CORE! +" + bonus, "#c084fc");
+      popup(game, crystal.x, crystal.y - 36, "GRAVITY CORE!", "#c084fc");
     }
     game.events.push({
       type: "shatter",
@@ -1059,7 +1116,8 @@
     boss.hp -= dmg;
     if (boss.hp <= 0) {
       boss.alive = false;
-      awardScore(game, 800);
+      const bossGain = awardScore(game, 800);
+      scorePopup(game, boss.x, boss.y, bossGain);
       addOverdrive(game, 30);
       for (let i = 0; i < 18; i += 1) spawnPickup(game, boss.x, boss.y, 2);
       explodeAt(game, boss.x, boss.y, "gold", 2.2);
@@ -1211,67 +1269,12 @@
     return invaders || crystals || boss;
   }
 
-  function spawnReinforcements(game) {
-    const w = game.w;
-    const h = game.h;
-    game.reinforceCount = (game.reinforceCount || 0) + 1;
-    const bonus = awardScore(game, 120 + game.reinforceCount * 20);
-    popup(game, w / 2, 118, "REINFORCEMENTS! +" + bonus, "#ffd21f");
-    game.events.push({ type: "reinforcements", count: game.reinforceCount, bonus: bonus });
-    if (game.arena === "classic360") {
-      for (let i = 0; i < 6; i += 1) {
-        const a = (Math.PI * 2 * i) / 6 + game.reinforceCount * 0.3;
-        spawnCrystal(game, {
-          x: clamp(w * 0.5 + Math.cos(a) * (w * 0.5), 18, w - 18),
-          y: clamp(h * 0.46 + Math.sin(a) * (h * 0.38), 70, h - 150),
-          vx: -Math.cos(a) * 30,
-          vy: -Math.sin(a) * 24,
-          hp: 2,
-          color: crystalColor(i + game.reinforceCount),
-          r: 16
-        });
-      }
-    } else {
-      const cols = 4;
-      for (let c = 0; c < cols; c += 1) {
-        spawnInvader(game, {
-          kind: c === 1 ? "scout" : "grunt",
-          x: 56 + c * ((w - 112) / Math.max(1, cols - 1)),
-          y: 86,
-          vy: 9,
-          phase: c + game.reinforceCount
-        });
-      }
-      spawnCrystal(game, {
-        x: w * 0.28,
-        y: 150,
-        vx: 26,
-        vy: 16,
-        hp: 2,
-        color: "cyan",
-        r: 16
-      });
-      spawnCrystal(game, {
-        x: w * 0.72,
-        y: 168,
-        vx: -24,
-        vy: 18,
-        hp: 2,
-        color: "gold",
-        r: 18,
-        heavy: true
-      });
-    }
-    if (isBossWave(game.wave) && !(game.boss && game.boss.alive)) {
-      spawnBoss(game, game.wave);
-    }
-  }
-
   function finishWave(game) {
     if (game.waveCleared) return;
     game.waveCleared = true;
     const bonus = awardScore(game, 200 + game.wave * 12);
-    game.events.push({ type: "wave-clear", wave: game.wave, bonus: bonus, boss: isBossWave(game.wave) });
+    game.targetsLeft = 0;
+    game.events.push({ type: "wave-clear", wave: game.wave, bonus: bonus, boss: isBossWave(game.wave), score: game.score });
     if (game.mode === "sector" && game.wave >= SECTOR_WAVES) {
       game.status = "victory";
     } else if (game.mode === "daily") {
@@ -1364,6 +1367,7 @@
     if (game.railTimer > 0) game.railTimer -= dt;
     if (game.timeSlow > 0) game.timeSlow = Math.max(0, game.timeSlow - dt);
     if (game.flash > 0) game.flash = Math.max(0, game.flash - dt);
+    if (game.scorePulse > 0) game.scorePulse = Math.max(0, game.scorePulse - dt);
     decayOverdrive(game, dt);
     applyInput(game, input, dt);
     const wdt = dt * worldScale(game);
@@ -1433,10 +1437,10 @@
       inv.phase += wdt;
       if (inv.dive) {
         inv.x = inv.homeX + Math.sin(inv.phase * 2.6) * 42;
-        inv.y += (48 + game.wave * 1.6) * wdt;
+        inv.y += (48 + game.wave * 1.6) * wdt * ENEMY_MOVE_SCALE;
       } else {
         inv.x = inv.homeX + sway * 0.35;
-        inv.y += inv.vy * wdt * (game.waveTime > game.waveDuration ? 1.8 : 1);
+        inv.y += inv.vy * wdt;
       }
       game.crystals.forEach(function (c) {
         if (!c.alive) return;
@@ -1456,11 +1460,27 @@
       });
       inv.x = clamp(inv.x, 18, game.w - 18);
       inv.fireCd -= wdt;
-      if (inv.fireCd <= 0 && inv.y > 40 && inv.y < game.ship.y - 80) {
-        game.enemyShots.push({ x: inv.x, y: inv.y + 10, vx: 0, vy: (140 + game.wave * 3) * paceScale(game), r: 4, alive: true });
-        inv.fireCd = 2.4 + game.rng() * 1.6;
+      const liveShots = game.enemyShots.filter(function (shot) { return shot.alive; }).length;
+      if (inv.fireCd <= 0 && inv.y > 40 && inv.y < game.ship.y - 80 && liveShots < maxEnemyShots(game.wave)) {
+        game.enemyShots.push({
+          x: inv.x,
+          y: inv.y + 10,
+          vx: 0,
+          vy: (140 + game.wave * 3) * paceScale(game) * ENEMY_SHOT_SPEED_SCALE,
+          r: 4,
+          alive: true
+        });
+        inv.fireCd = enemyFireDelay(game);
+      } else if (inv.fireCd <= 0) {
+        inv.fireCd = 0.35;
       }
-      if (inv.y > game.h + 20) inv.alive = false;
+      if (game.arena === "classic360") {
+        if (inv.y < 64) inv.y = game.h - 150;
+        if (inv.y > game.h - 150) inv.y = 64;
+      } else if (inv.y > game.ship.y - 28) {
+        inv.y = 82;
+        inv.homeX = inv.x;
+      }
       if (dist(inv.x, inv.y, game.ship.x, game.ship.y) < inv.r + SHIP_R) {
         inv.alive = false;
         hitShip(game);
@@ -1505,8 +1525,9 @@
         if (!inv.alive || !shard.alive) return;
         if (dist(shard.x, shard.y, inv.x, inv.y) < shard.r + inv.r) {
           damageInvader(game, inv, 2, true);
-          const gained = awardScore(game, 70);
-          popup(game, inv.x, inv.y - 16, "ROCK SMASH! +" + gained, "#ffd21f");
+          const gained = awardScore(game, SCORE_SMASH);
+          scorePopup(game, inv.x, inv.y - 18, gained);
+          popup(game, inv.x, inv.y - 34, "ROCK SMASH!", "#ffd21f");
           game.events.push({ type: "rock-smash", x: inv.x, y: inv.y, gained: gained });
           burst(game, inv.x, inv.y, "#ffd21f", 12);
           game.shake = 0;
@@ -1638,7 +1659,7 @@
     });
     game.popups.forEach(function (p) {
       p.life -= dt;
-      p.y -= 28 * dt;
+      p.y -= (p.score ? 42 : 28) * dt;
     });
     (game.debris || []).forEach(function (d) {
       d.life -= dt;
@@ -1667,11 +1688,9 @@
     game.debris = (game.debris || []).filter(function (d) { return d.life > 0; });
     game.rails = (game.rails || []).filter(function (r) { return r.alive; });
 
+    game.targetsLeft = remainingTargetCount(game);
     if (game.shield <= 0) gameOver(game);
-    else if (!remainingThreats(game)) {
-      if (game.waveTime < (game.waveDuration || MIN_WAVE_SECONDS)) spawnReinforcements(game);
-      else finishWave(game);
-    }
+    else if (!remainingThreats(game)) finishWave(game);
     return game;
   }
 
@@ -1780,11 +1799,12 @@
     overdriveMultiplier: overdriveMultiplier,
     overdriveIndex: overdriveIndex,
     addOverdrive: addOverdrive,
-    MIN_WAVE_SECONDS: MIN_WAVE_SECONDS,
-    waveDuration: waveDuration,
-    waveTimeLeft: waveTimeLeft,
-    formatWaveClock: formatWaveClock,
-    spawnReinforcements: spawnReinforcements,
+    remainingTargetCount: remainingTargetCount,
+    destroyedTargetCount: destroyedTargetCount,
+    maxEnemyShots: maxEnemyShots,
+    levelShipCount: levelShipCount,
+    formatPoints: formatPoints,
+    invaderPoints: invaderPoints,
     isBossWave: isBossWave,
     createGame: createGame,
     spawnWave: spawnWave,
@@ -1822,6 +1842,15 @@
     SPEED_LABELS: SPEED_LABELS,
     SPEED_MULTIPLIERS: SPEED_MULTIPLIERS,
     BASE_PACE: BASE_PACE,
+    ENEMY_MOVE_SCALE: ENEMY_MOVE_SCALE,
+    ENEMY_SHOT_SPEED_SCALE: ENEMY_SHOT_SPEED_SCALE,
+    ENEMY_FIRE_RATE_SCALE: ENEMY_FIRE_RATE_SCALE,
+    SCORE_SCOUT: SCORE_SCOUT,
+    SCORE_GRUNT: SCORE_GRUNT,
+    SCORE_CRUISER: SCORE_CRUISER,
+    SCORE_CRYSTAL: SCORE_CRYSTAL,
+    SCORE_SMASH: SCORE_SMASH,
+    SCORE_POPUP_LIFE: SCORE_POPUP_LIFE,
     TIME_SLOW_SCALE: TIME_SLOW_SCALE,
     CONTROL_MODES: CONTROL_MODES,
     CONTROL_LABELS: CONTROL_LABELS,

@@ -10,10 +10,11 @@
   const els = {
     hud: document.getElementById("hud"),
     score: document.querySelector("#hud-score b"),
+    scorePill: document.getElementById("hud-score"),
     best: document.querySelector("#hud-best b"),
     coins: document.querySelector("#hud-coins b"),
     wave: document.getElementById("hud-wave"),
-    timer: document.getElementById("hud-timer"),
+    targets: document.getElementById("hud-targets"),
     overdrive: document.querySelector("#hud-overdrive span"),
     mult: document.getElementById("hud-mult"),
     pause: document.getElementById("btn-pause"),
@@ -99,6 +100,7 @@
   let holdLeft = false;
   let holdRight = false;
   let holdFire = false;
+  let lastHudScore = 0;
   const joy = { active: false, nx: 0, ny: 0 };
 
   audio.setEnabled(soundOn);
@@ -296,22 +298,32 @@
 
   function updateHud() {
     const g = game;
-    els.score.textContent = String(g ? g.score : 0);
+    const score = g ? g.score : 0;
+    els.score.textContent = RRR.formatPoints(score);
+    if (els.scorePill) {
+      if (score > lastHudScore) {
+        els.scorePill.classList.remove("pop");
+        void els.scorePill.offsetWidth;
+        els.scorePill.classList.add("pop");
+      }
+      lastHudScore = score;
+    }
     els.best.textContent = String(Math.max(best, g ? g.best : 0, g ? g.score : 0));
     els.coins.textContent = String(g ? g.coins : 0);
     if (els.bombCount) els.bombCount.textContent = String(g ? g.bombs : 1);
     if (els.slowCount) els.slowCount.textContent = String(g ? g.slowCharges : 1);
     if (!g) {
-      els.wave.textContent = "Wave 1 / 50";
-      if (els.timer) els.timer.textContent = "1:00";
+      els.wave.textContent = "Level 1 / 50";
+      if (els.targets) els.targets.textContent = "Targets: 8 left";
       els.overdrive.style.width = "0%";
       els.mult.textContent = "1×";
       return;
     }
-    if (els.timer) els.timer.textContent = RRR.formatWaveClock(RRR.waveTimeLeft(g));
-    if (g.mode === "sector") els.wave.textContent = (g.wave <= 3 ? "L" + g.wave + " " : "Wave " + g.wave + " / 50 · ") + (g.waveTitle || "");
+    const left = RRR.remainingTargetCount(g);
+    if (els.targets) els.targets.textContent = "Targets: " + left + " left";
+    if (g.mode === "sector") els.wave.textContent = "Level " + g.wave + " / 50 · " + (g.waveTitle || "");
     else if (g.mode === "daily") els.wave.textContent = "Daily " + g.date;
-    else els.wave.textContent = "Wave " + g.wave + " · Endless";
+    else els.wave.textContent = "Level " + g.wave + " · Endless";
     els.overdrive.style.width = Math.round(g.overdrive) + "%";
     els.mult.textContent = g.multiplier + "×";
     updateThrottleUi();
@@ -506,8 +518,8 @@
     persist();
     celebrate();
     audio.fanfare();
-    els.clearTitle.textContent = game && RRR.isBossWave(game.wave) ? "Boss shattered!" : "Wave clear!";
-    els.clearCopy.textContent = "Score " + (game ? game.score : 0) + " · Overdrive " + (game ? game.multiplier : 1) + "×";
+    els.clearTitle.textContent = game && RRR.isBossWave(game.wave) ? "Level Complete!" : "Level Complete!";
+    els.clearCopy.textContent = "Points earned: " + RRR.formatPoints(game ? game.score : 0) + " · Overdrive " + (game ? game.multiplier : 1) + "×";
     setScreen("clear");
   }
 
@@ -801,10 +813,21 @@
         ctx.shadowBlur = 0;
       }
       (g.popups || []).forEach(function (p) {
-        ctx.globalAlpha = Math.max(0, p.life / 1.05);
+        const maxLife = p.maxLife || 1.05;
+        ctx.globalAlpha = Math.max(0, p.life / maxLife);
         ctx.fillStyle = p.color;
-        ctx.font = "bold 14px sans-serif";
-        ctx.fillText(p.text, p.x - 46, p.y);
+        if (p.score) {
+          ctx.font = "bold 22px sans-serif";
+          ctx.textAlign = "center";
+          ctx.shadowColor = "rgba(255, 210, 31, 0.9)";
+          ctx.shadowBlur = 12;
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.shadowBlur = 0;
+          ctx.textAlign = "left";
+        } else {
+          ctx.font = "bold 14px sans-serif";
+          ctx.fillText(p.text, p.x - 46, p.y);
+        }
         ctx.globalAlpha = 1;
       });
       ctx.fillStyle = "rgba(255,255,255,0.8)";
@@ -1091,7 +1114,7 @@
     }
     const saved = RRR.loadRun(storage);
     if (saved) {
-      els.resumeCopy.textContent = "Wave " + saved.wave + " · Score " + saved.score + " is saved on this device.";
+      els.resumeCopy.textContent = "Level " + saved.wave + " · POINTS " + RRR.formatPoints(saved.score) + " is saved on this device.";
       setScreen("resume");
     } else {
       setScreen("menu");
