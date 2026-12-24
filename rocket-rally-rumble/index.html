@@ -29,10 +29,39 @@
       </div>
       <div class="hud-sub">
         <span class="wave-label" id="hud-wave">Wave 1 / 50</span>
+        <span class="wave-timer" id="hud-timer" aria-label="Wave time remaining">1:00</span>
         <div class="overdrive" id="hud-overdrive" aria-label="Rumble Overdrive"><span></span></div>
         <span class="overdrive-mult" id="hud-mult">1×</span>
       </div>
+      <div class="hud-tools">
+        <button class="hud-pill" id="hud-speed" type="button" aria-label="Speed Normal">⚡ Normal</button>
+        <button class="hud-pill" id="hud-steer" type="button" aria-label="Steer Touch">Touch</button>
+        <button class="hud-pill" id="hud-autofire" type="button" aria-label="Auto-Fire ON">Auto ON</button>
+      </div>
+      <div class="hud-tilt" id="hud-tilt" hidden>
+        <span class="tilt-throttle" id="tilt-throttle">Tilt Throttle · Neutral</span>
+        <button class="hud-pill" id="btn-recenter" type="button">Recenter</button>
+      </div>
     </header>
+
+    <div class="control-hint" id="control-hint" hidden>Use the bottom strip to steer and fire</div>
+
+    <div class="control-strip" id="control-strip" hidden>
+      <div class="strip-steer">
+        <div class="joy-pad" id="joy-pad" aria-label="Steering pad">
+          <div class="joy-knob" id="joy-knob"></div>
+        </div>
+        <div class="strip-arrows">
+          <button class="steer-btn" id="btn-left" type="button" aria-label="Steer left">◀</button>
+          <button class="steer-btn" id="btn-right" type="button" aria-label="Steer right">▶</button>
+        </div>
+      </div>
+      <div class="strip-abilities">
+        <button class="ability-btn bomb" id="btn-bomb" type="button" aria-label="Mega-Bomb">💥<span>Bomb</span><b id="bomb-count">1</b></button>
+        <button class="ability-btn slow" id="btn-slow" type="button" aria-label="Time-Slow Pulse">⏱<span>Slow</span><b id="slow-count">1</b></button>
+      </div>
+      <button class="fire-btn" id="btn-fire" type="button" aria-label="Fire laser">🔥<span>FIRE LASER</span></button>
+    </div>
 
     <div class="overlay" id="screen-menu">
       <div class="panel">
@@ -40,8 +69,31 @@
         <div class="eyebrow">Delavido Labs · BETA</div>
         <h1>Rocket Rally Rumble</h1>
         <p class="tagline">100% Better, 100% Faster</p>
-        <p class="lead">Space Invaders meets Asteroids. Shatter crystal cores, send rock shards smashing through alien rows, and grab Spread, Nova, Shield, and Magnet drops.</p>
+        <p class="lead">Space Invaders meets Asteroids. Shatter crystal cores, send rock shards smashing through alien rows, and grab Spread, Nova, Shield, Magnet, Homing, and Rail drops.</p>
         <p class="streak" id="menu-streak">🔥 0-day streak</p>
+        <div class="setting-block">
+          <div class="setting-label">Speed Control</div>
+          <div class="seg" id="menu-speed" role="group" aria-label="Speed Control">
+            <button type="button" data-speed="relaxed">Relaxed</button>
+            <button type="button" data-speed="normal">Normal</button>
+            <button type="button" data-speed="fast">Fast</button>
+          </div>
+        </div>
+        <div class="setting-block">
+          <div class="setting-label">Steer Control</div>
+          <div class="seg" id="menu-steer" role="group" aria-label="Steer Control">
+            <button type="button" data-steer="touch">Touch</button>
+            <button type="button" data-steer="tilt">Tilt</button>
+            <button type="button" data-steer="buttons">Buttons</button>
+          </div>
+        </div>
+        <div class="setting-block">
+          <div class="setting-label">Auto-Fire</div>
+          <div class="seg two" id="menu-autofire" role="group" aria-label="Auto-Fire">
+            <button type="button" data-autofire="on">ON</button>
+            <button type="button" data-autofire="off">OFF</button>
+          </div>
+        </div>
         <div class="mode-list">
           <button class="mode-btn sector" type="button" data-mode="sector"><strong>50 Sector Waves</strong><span>All 50 waves unlocked · boss asteroids every 5th wave</span></button>
           <button class="mode-btn endless" type="button" data-mode="endless"><strong>Endless Hyper-Run</strong><span>Nonstop escalating arcade survival</span></button>
@@ -81,6 +133,29 @@
       <div class="panel">
         <h2>Paused</h2>
         <p class="lead">The rumble is waiting.</p>
+        <div class="setting-block">
+          <div class="setting-label">Speed Control</div>
+          <div class="seg" id="pause-speed" role="group" aria-label="Speed Control">
+            <button type="button" data-speed="relaxed">Relaxed</button>
+            <button type="button" data-speed="normal">Normal</button>
+            <button type="button" data-speed="fast">Fast</button>
+          </div>
+        </div>
+        <div class="setting-block">
+          <div class="setting-label">Steer Control</div>
+          <div class="seg" id="pause-steer" role="group" aria-label="Steer Control">
+            <button type="button" data-steer="touch">Touch</button>
+            <button type="button" data-steer="tilt">Tilt</button>
+            <button type="button" data-steer="buttons">Buttons</button>
+          </div>
+        </div>
+        <div class="setting-block">
+          <div class="setting-label">Auto-Fire</div>
+          <div class="seg two" id="pause-autofire" role="group" aria-label="Auto-Fire">
+            <button type="button" data-autofire="on">ON</button>
+            <button type="button" data-autofire="off">OFF</button>
+          </div>
+        </div>
         <div class="actions">
           <button class="primary" type="button" id="pause-continue">Continue</button>
           <button class="ghost" type="button" id="pause-exit">Exit</button>

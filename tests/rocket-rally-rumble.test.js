@@ -157,4 +157,232 @@ describe("Rocket Rally Rumble", () => {
     assert.notEqual(level1.invaders.length, 0);
     assert.notEqual(level2.invaders[0].x, level1.invaders[0].x);
   });
+
+  it("exposes Relaxed / Normal / Fast speed multipliers and a calmer default pace", () => {
+    assert.deepEqual(RRR.SPEED_MODES, ["relaxed", "normal", "fast"]);
+    assert.equal(RRR.speedMultiplier("relaxed"), 0.68);
+    assert.equal(RRR.speedMultiplier("normal"), 1);
+    assert.equal(RRR.speedMultiplier("fast"), 1.38);
+    assert.equal(RRR.speedMultiplier("nope"), 1);
+    assert.ok(RRR.BASE_PACE >= 0.5 && RRR.BASE_PACE <= 0.55);
+    const normal = RRR.createGame({ mode: "sector", wave: 4, seed: 2, speedMode: "normal", skipSpawn: true });
+    const relaxed = RRR.createGame({ mode: "sector", wave: 4, seed: 2, speedMode: "relaxed", skipSpawn: true });
+    const fast = RRR.createGame({ mode: "sector", wave: 4, seed: 2, speedMode: "fast", skipSpawn: true });
+    assert.equal(RRR.paceScale(normal), RRR.BASE_PACE);
+    assert.ok(Math.abs(RRR.paceScale(relaxed) - RRR.BASE_PACE * 0.68) < 1e-9);
+    assert.ok(Math.abs(RRR.paceScale(fast) - RRR.BASE_PACE * 1.38) < 1e-9);
+    assert.ok(RRR.paceScale(normal) <= 0.55);
+    assert.equal(RRR.nextSpeedMode("relaxed"), "normal");
+    assert.equal(RRR.nextSpeedMode("normal"), "fast");
+    assert.equal(RRR.nextSpeedMode("fast"), "relaxed");
+  });
+
+  it("persists Speed Control in localStorage and exposes HUD cycling", () => {
+    const storage = memoryStorage();
+    assert.equal(RRR.readSpeedMode(storage), "normal");
+    assert.equal(RRR.writeSpeedMode(storage, "relaxed"), "relaxed");
+    assert.equal(RRR.readSpeedMode(storage), "relaxed");
+    assert.equal(storage.getItem(RRR.SPEED_KEY), "relaxed");
+    RRR.writeSpeedMode(storage, "fast");
+    assert.equal(RRR.readSpeedMode(storage), "fast");
+    assert.match(html, /Speed Control/);
+    assert.match(html, /data-speed="relaxed"/);
+    assert.match(html, /data-speed="normal"/);
+    assert.match(html, /data-speed="fast"/);
+    assert.match(html, /id="hud-speed"/);
+    assert.match(html, /id="pause-speed"/);
+    assert.match(appJs, /cycleSpeedMode/);
+    assert.match(appJs, /nextSpeedMode/);
+    assert.match(css, /\.hud-pill/);
+  });
+
+  it("switches Touch / Tilt / Buttons steer modes and persists the choice", () => {
+    assert.deepEqual(RRR.CONTROL_MODES, ["touch", "tilt", "buttons"]);
+    assert.equal(RRR.nextControlMode("touch"), "tilt");
+    assert.equal(RRR.nextControlMode("tilt"), "buttons");
+    assert.equal(RRR.nextControlMode("buttons"), "touch");
+    const storage = memoryStorage();
+    assert.equal(RRR.readControlMode(storage), "touch");
+    assert.equal(RRR.writeControlMode(storage, "buttons"), "buttons");
+    assert.equal(RRR.readControlMode(storage), "buttons");
+    assert.equal(storage.getItem(RRR.CONTROL_KEY), "buttons");
+    assert.match(html, /Steer Control/);
+    assert.match(html, /data-steer="touch"/);
+    assert.match(html, /data-steer="tilt"/);
+    assert.match(html, /data-steer="buttons"/);
+    assert.match(html, /id="hud-steer"/);
+    assert.match(html, /id="btn-left"/);
+    assert.match(html, /id="btn-right"/);
+    assert.match(appJs, /requestPermission/);
+    assert.match(appJs, /Tilt not available on this device — using Touch/);
+  });
+
+  it("applies tilt dead-zone, smoothing, and full-sweep steering math", () => {
+    assert.equal(RRR.TILT_DEADZONE, 3);
+    assert.equal(RRR.TILT_RANGE, 22);
+    assert.equal(RRR.applyTiltDeadzone(0), 0);
+    assert.equal(RRR.applyTiltDeadzone(2.9), 0);
+    assert.equal(RRR.applyTiltDeadzone(-3), 0);
+    assert.equal(RRR.applyTiltDeadzone(8), 5);
+    assert.equal(RRR.applyTiltDeadzone(-10), -7);
+    const mid = RRR.tiltToTargetX(0, 375);
+    const left = RRR.tiltToTargetX(-22, 375);
+    const right = RRR.tiltToTargetX(22, 375);
+    assert.ok(Math.abs(mid - 187.5) < 1);
+    assert.ok(left < mid);
+    assert.ok(right > mid);
+    assert.equal(RRR.tiltToTargetX(-40, 375), left);
+    const stepped = RRR.smoothTilt(0, 20, 0.016);
+    assert.ok(stepped > 0 && stepped < 20);
+    const later = RRR.smoothTilt(stepped, 20, 0.05);
+    assert.ok(later > stepped && later < 20);
+  });
+
+  it("calibrates tilt-throttle pitch and fires with hysteresis", () => {
+    assert.equal(RRR.FIRE_PITCH_ON, -6);
+    assert.ok(RRR.FIRE_PITCH_OFF > RRR.FIRE_PITCH_ON);
+    const rest = RRR.calibratePitch(48);
+    assert.equal(rest, 48);
+    assert.equal(RRR.pitchDelta(48, rest), 0);
+    assert.equal(RRR.pitchDelta(41, rest), -7);
+    assert.equal(RRR.updateTiltThrottle(false, -5.9), false);
+    assert.equal(RRR.updateTiltThrottle(false, -6), true);
+    assert.equal(RRR.updateTiltThrottle(true, -4), true);
+    assert.equal(RRR.updateTiltThrottle(true, -3.2), false);
+    assert.equal(RRR.updateTiltThrottle(true, 0), false);
+    const storage = memoryStorage();
+    assert.equal(RRR.defaultAutoFire("tilt"), false);
+    assert.equal(RRR.defaultAutoFire("touch"), true);
+    assert.equal(RRR.readAutoFire(storage, "tilt"), false);
+    RRR.writeAutoFire(storage, true);
+    assert.equal(RRR.readAutoFire(storage, "tilt"), true);
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 5, skipSpawn: true, autoFire: false, w: 375, h: 812 });
+    RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 80, hp: 8 });
+    game.throttleFire = false;
+    RRR.tick(game, 0.05, {});
+    assert.equal(game.bullets.length, 0);
+    game.throttleFire = true;
+    RRR.tick(game, 0.05, {});
+    assert.ok(game.bullets.length > 0);
+    assert.match(html, /Auto-Fire/);
+    assert.match(html, /Recenter/);
+    assert.match(html, /Tilt Throttle/);
+    assert.match(appJs, /beta/);
+  });
+
+  it("fires Mega-Bomb and Time-Slow Pulse special abilities", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 8, w: 375, h: 812 });
+    assert.equal(game.bombs, 1);
+    const invaders = game.invaders.length;
+    const crystals = game.crystals.length;
+    assert.ok(invaders > 0 && crystals > 0);
+    assert.equal(RRR.fireMegaBomb(game), true);
+    assert.equal(game.bombs, 0);
+    assert.equal(game.invaders.filter((inv) => inv.alive).length, 0);
+    assert.ok(game.score > 0);
+    game.slowCharges = 1;
+    game.status = "playing";
+    assert.equal(RRR.fireTimeSlow(game), true);
+    assert.equal(game.timeSlow, 5);
+    assert.equal(RRR.TIME_SLOW_SCALE, 0.42);
+    assert.ok(RRR.worldScale(game) < RRR.paceScale(game));
+    assert.match(html, /Mega-Bomb/);
+    assert.match(html, /Time-Slow Pulse/);
+  });
+
+  it("adds Homing Missiles, Piercing Rail-Laser, gravity cores, and splitting boulders", () => {
+    assert.ok(RRR.POWERUP_KINDS.includes("homing"));
+    assert.ok(RRR.POWERUP_KINDS.includes("rail"));
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 1, w: 375, h: 812 });
+    assert.ok(game.crystals.some((c) => c.gravity));
+    assert.ok(game.crystals.some((c) => c.armored && c.split));
+    RRR.applyPowerup(game, "homing");
+    RRR.applyPowerup(game, "rail");
+    assert.ok(game.homingTimer > 0);
+    assert.ok(game.railTimer > 0);
+    const armored = game.crystals.find((c) => c.armored && c.split);
+    const before = game.crystals.length;
+    RRR.damageCrystal(game, armored, 99);
+    assert.ok(game.crystals.length >= before);
+    assert.match(html, /Homing/);
+    assert.match(html, /Rail/);
+  });
+
+  it("keeps explosions loud without applying camera shake", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 3, w: 375, h: 680 });
+    const crystal = game.crystals[0];
+    RRR.shatterCrystal(game, crystal);
+    assert.equal(game.shake, 0);
+    RRR.fireMegaBomb(game);
+    assert.equal(game.shake, 0);
+    RRR.tick(game, 0.05, {});
+    assert.equal(game.shake, 0);
+    assert.doesNotMatch(appJs, /Math\.random\(\) - 0\.5\) \* g\.shake/);
+  });
+
+  it("adds Level 3 360° Asteroid Core with a centered rotating ship", () => {
+    const level3 = RRR.createGame({ mode: "sector", wave: 3, seed: 1, w: 375, h: 680 });
+    assert.equal(level3.waveTitle, "360° Asteroid Core");
+    assert.equal(level3.arena, "classic360");
+    assert.ok(Math.abs(level3.ship.x - 187.5) < 1);
+    assert.ok(level3.ship.y > 200 && level3.ship.y < 420);
+    assert.ok(level3.crystals.length >= 8);
+    const leftish = level3.crystals.some((c) => c.x < 80);
+    const rightish = level3.crystals.some((c) => c.x > 295);
+    assert.ok(leftish && rightish);
+    RRR.tick(level3, 0.05, { right: true });
+    assert.ok(level3.ship.heading > 0);
+    assert.match(html, /FIRE LASER/);
+    assert.match(html, /id="control-strip"/);
+    assert.match(html, /id="joy-pad"/);
+    assert.match(css, /#app\.playing #playfield/);
+  });
+
+  it("lets the FIRE LASER button shoot when Auto-Fire is off", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 6, skipSpawn: true, autoFire: false, w: 375, h: 680 });
+    RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 90, hp: 8 });
+    game.manualFire = false;
+    RRR.tick(game, 0.05, {});
+    assert.equal(game.bullets.length, 0);
+    game.manualFire = true;
+    RRR.tick(game, 0.05, {});
+    assert.ok(game.bullets.length > 0);
+  });
+
+  it("does not finish a wave early and spawns reinforcements before 60 seconds", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 12, skipSpawn: true, w: 375, h: 680 });
+    const inv = RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 90, hp: 1 });
+    game.waveTime = 20;
+    RRR.damageInvader(game, inv, 9, true);
+    for (let i = 0; i < 4; i += 1) RRR.tick(game, 0.05, {});
+    assert.equal(game.status, "playing");
+    assert.equal(game.waveCleared, false);
+    assert.ok(game.reinforceCount >= 1);
+    assert.ok(game.invaders.some((unit) => unit.alive) || game.crystals.some((crystal) => crystal.alive));
+    assert.ok(game.popups.some((p) => /REINFORCEMENTS!/.test(p.text)));
+    assert.equal(RRR.waveDuration(1), 60);
+    assert.equal(RRR.formatWaveClock(58), "0:58");
+    assert.match(html, /id="hud-timer"/);
+  });
+
+  it("completes a wave cleanly once 60 seconds have elapsed and threats are cleared", () => {
+    const game = RRR.createGame({ mode: "daily", date: "2026-12-24", seed: 4, skipSpawn: true, w: 375, h: 680 });
+    const inv = RRR.spawnInvader(game, { kind: "grunt", x: 160, y: 100, hp: 1 });
+    game.waveTime = 60;
+    RRR.damageInvader(game, inv, 9, true);
+    for (let i = 0; i < 4; i += 1) RRR.tick(game, 0.05, {});
+    assert.equal(game.waveCleared, true);
+    assert.ok(game.status === "victory" || game.status === "waveclear");
+    assert.equal(game.reinforceCount || 0, 0);
+  });
+
+  it("ends the run immediately if all lives are lost before 60 seconds", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 2, seed: 9, skipSpawn: true, w: 375, h: 680 });
+    RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 90, hp: 4 });
+    game.waveTime = 18;
+    game.shield = 0;
+    RRR.tick(game, 0.05, {});
+    assert.equal(game.status, "gameover");
+    assert.equal(game.waveCleared, false);
+  });
 });
