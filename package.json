@@ -1,0 +1,7 @@
+{
+  "name": "delavidolabs",
+  "private": true,
+  "scripts": {
+    "test": "node --check abc-rocket-quest/js/app.js && node --check abc-rocket-quest/js/data.js && node --test tests/*.test.js"
+  }
+}
