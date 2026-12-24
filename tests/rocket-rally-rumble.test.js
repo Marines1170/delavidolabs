@@ -348,4 +348,41 @@ describe("Rocket Rally Rumble", () => {
     RRR.tick(game, 0.05, {});
     assert.ok(game.bullets.length > 0);
   });
+
+  it("does not finish a wave early and spawns reinforcements before 60 seconds", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 1, seed: 12, skipSpawn: true, w: 375, h: 680 });
+    const inv = RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 90, hp: 1 });
+    game.waveTime = 20;
+    RRR.damageInvader(game, inv, 9, true);
+    for (let i = 0; i < 4; i += 1) RRR.tick(game, 0.05, {});
+    assert.equal(game.status, "playing");
+    assert.equal(game.waveCleared, false);
+    assert.ok(game.reinforceCount >= 1);
+    assert.ok(game.invaders.some((unit) => unit.alive) || game.crystals.some((crystal) => crystal.alive));
+    assert.ok(game.popups.some((p) => /REINFORCEMENTS!/.test(p.text)));
+    assert.equal(RRR.waveDuration(1), 60);
+    assert.equal(RRR.formatWaveClock(58), "0:58");
+    assert.match(html, /id="hud-timer"/);
+  });
+
+  it("completes a wave cleanly once 60 seconds have elapsed and threats are cleared", () => {
+    const game = RRR.createGame({ mode: "daily", date: "2026-12-24", seed: 4, skipSpawn: true, w: 375, h: 680 });
+    const inv = RRR.spawnInvader(game, { kind: "grunt", x: 160, y: 100, hp: 1 });
+    game.waveTime = 60;
+    RRR.damageInvader(game, inv, 9, true);
+    for (let i = 0; i < 4; i += 1) RRR.tick(game, 0.05, {});
+    assert.equal(game.waveCleared, true);
+    assert.ok(game.status === "victory" || game.status === "waveclear");
+    assert.equal(game.reinforceCount || 0, 0);
+  });
+
+  it("ends the run immediately if all lives are lost before 60 seconds", () => {
+    const game = RRR.createGame({ mode: "sector", wave: 2, seed: 9, skipSpawn: true, w: 375, h: 680 });
+    RRR.spawnInvader(game, { kind: "grunt", x: 180, y: 90, hp: 4 });
+    game.waveTime = 18;
+    game.shield = 0;
+    RRR.tick(game, 0.05, {});
+    assert.equal(game.status, "gameover");
+    assert.equal(game.waveCleared, false);
+  });
 });

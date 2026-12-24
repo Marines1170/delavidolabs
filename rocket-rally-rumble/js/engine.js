@@ -301,8 +301,23 @@
     return game._id;
   }
 
-  function waveDuration(wave) {
-    return clamp(25 + ((wave - 1) % 5) * 4, 25, 45);
+  const MIN_WAVE_SECONDS = 60;
+
+  function waveDuration() {
+    return MIN_WAVE_SECONDS;
+  }
+
+  function waveTimeLeft(game) {
+    const duration = game && game.waveDuration ? game.waveDuration : MIN_WAVE_SECONDS;
+    const elapsed = game && game.waveTime ? game.waveTime : 0;
+    return Math.max(0, duration - elapsed);
+  }
+
+  function formatWaveClock(seconds) {
+    const total = Math.max(0, Math.ceil(Number(seconds) || 0));
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return mins + ":" + String(secs).padStart(2, "0");
   }
 
   function isBossWave(wave) {
@@ -505,6 +520,7 @@
     game.waveTime = 0;
     game.waveDuration = waveDuration(wave);
     game.waveCleared = false;
+    game.reinforceCount = 0;
     game.scriptedDrops = [];
     game.waveTitle = waveName(wave);
     game.arena = "lanes";
@@ -628,6 +644,7 @@
       boss: null,
       events: [],
       waveCleared: false,
+      reinforceCount: 0,
       paused: false
     };
     game.multiplier = overdriveMultiplier(game.overdrive);
@@ -1194,6 +1211,62 @@
     return invaders || crystals || boss;
   }
 
+  function spawnReinforcements(game) {
+    const w = game.w;
+    const h = game.h;
+    game.reinforceCount = (game.reinforceCount || 0) + 1;
+    const bonus = awardScore(game, 120 + game.reinforceCount * 20);
+    popup(game, w / 2, 118, "REINFORCEMENTS! +" + bonus, "#ffd21f");
+    game.events.push({ type: "reinforcements", count: game.reinforceCount, bonus: bonus });
+    if (game.arena === "classic360") {
+      for (let i = 0; i < 6; i += 1) {
+        const a = (Math.PI * 2 * i) / 6 + game.reinforceCount * 0.3;
+        spawnCrystal(game, {
+          x: clamp(w * 0.5 + Math.cos(a) * (w * 0.5), 18, w - 18),
+          y: clamp(h * 0.46 + Math.sin(a) * (h * 0.38), 70, h - 150),
+          vx: -Math.cos(a) * 30,
+          vy: -Math.sin(a) * 24,
+          hp: 2,
+          color: crystalColor(i + game.reinforceCount),
+          r: 16
+        });
+      }
+    } else {
+      const cols = 4;
+      for (let c = 0; c < cols; c += 1) {
+        spawnInvader(game, {
+          kind: c === 1 ? "scout" : "grunt",
+          x: 56 + c * ((w - 112) / Math.max(1, cols - 1)),
+          y: 86,
+          vy: 9,
+          phase: c + game.reinforceCount
+        });
+      }
+      spawnCrystal(game, {
+        x: w * 0.28,
+        y: 150,
+        vx: 26,
+        vy: 16,
+        hp: 2,
+        color: "cyan",
+        r: 16
+      });
+      spawnCrystal(game, {
+        x: w * 0.72,
+        y: 168,
+        vx: -24,
+        vy: 18,
+        hp: 2,
+        color: "gold",
+        r: 18,
+        heavy: true
+      });
+    }
+    if (isBossWave(game.wave) && !(game.boss && game.boss.alive)) {
+      spawnBoss(game, game.wave);
+    }
+  }
+
   function finishWave(game) {
     if (game.waveCleared) return;
     game.waveCleared = true;
@@ -1595,7 +1668,10 @@
     game.rails = (game.rails || []).filter(function (r) { return r.alive; });
 
     if (game.shield <= 0) gameOver(game);
-    else if (!remainingThreats(game)) finishWave(game);
+    else if (!remainingThreats(game)) {
+      if (game.waveTime < (game.waveDuration || MIN_WAVE_SECONDS)) spawnReinforcements(game);
+      else finishWave(game);
+    }
     return game;
   }
 
@@ -1704,7 +1780,11 @@
     overdriveMultiplier: overdriveMultiplier,
     overdriveIndex: overdriveIndex,
     addOverdrive: addOverdrive,
+    MIN_WAVE_SECONDS: MIN_WAVE_SECONDS,
     waveDuration: waveDuration,
+    waveTimeLeft: waveTimeLeft,
+    formatWaveClock: formatWaveClock,
+    spawnReinforcements: spawnReinforcements,
     isBossWave: isBossWave,
     createGame: createGame,
     spawnWave: spawnWave,

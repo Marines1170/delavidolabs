@@ -149,7 +149,14 @@ button { cursor: pointer; touch-action: manipulation; }
   font-size: 0.95rem;
 }
 .hud-sub { margin-top: 6px; }
-.wave-label { font-size: 0.68rem; color: var(--muted); min-width: 92px; max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wave-label { font-size: 0.68rem; color: var(--muted); min-width: 72px; max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wave-timer {
+  min-width: 38px;
+  font-size: 0.78rem;
+  color: var(--gold);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .overdrive {
   flex: 1;
   min-width: 0;

@@ -13,6 +13,7 @@
     best: document.querySelector("#hud-best b"),
     coins: document.querySelector("#hud-coins b"),
     wave: document.getElementById("hud-wave"),
+    timer: document.getElementById("hud-timer"),
     overdrive: document.querySelector("#hud-overdrive span"),
     mult: document.getElementById("hud-mult"),
     pause: document.getElementById("btn-pause"),
@@ -302,10 +303,12 @@
     if (els.slowCount) els.slowCount.textContent = String(g ? g.slowCharges : 1);
     if (!g) {
       els.wave.textContent = "Wave 1 / 50";
+      if (els.timer) els.timer.textContent = "1:00";
       els.overdrive.style.width = "0%";
       els.mult.textContent = "1×";
       return;
     }
+    if (els.timer) els.timer.textContent = RRR.formatWaveClock(RRR.waveTimeLeft(g));
     if (g.mode === "sector") els.wave.textContent = (g.wave <= 3 ? "L" + g.wave + " " : "Wave " + g.wave + " / 50 · ") + (g.waveTitle || "");
     else if (g.mode === "daily") els.wave.textContent = "Daily " + g.date;
     else els.wave.textContent = "Wave " + g.wave + " · Endless";
