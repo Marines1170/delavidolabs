@@ -31,6 +31,9 @@ jobs:
           if [ -d abc-rocket-quest ]; then
             cp -r abc-rocket-quest _site/
           fi
+          if [ -d rocket-rally-rumble ]; then
+            cp -r rocket-rally-rumble _site/
+          fi
           if [ -d _b64 ]; then
             find _b64 -type f -name '*.b64' | while read -r f; do
               rel="${f#_b64/}"
