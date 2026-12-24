@@ -938,9 +938,17 @@
     }
   }
 
+  function requestedScreen() {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get("screen");
+    if (fromQuery) return fromQuery;
+    const hash = String(window.location.hash || "").replace(/^#\/?/, "").split(/[/?#]/)[0];
+    if (hash === "parents" || hash === "gate") return hash;
+    return "";
+  }
   function applyQuery() {
     const params = new URLSearchParams(window.location.search);
-    const screen = params.get("screen");
+    const screen = requestedScreen();
     if (params.get("level") === "level2") state.level = "level2";
     if (params.get("case") === "lower") state.letterCase = "lower";
     if (screen === "find") startFind();
@@ -957,11 +965,9 @@
         state.feedback = "You built it!";
         startWin("spell");
       }
-    } else if (screen === "gate") {
+    } else if (screen === "gate" || screen === "parents") {
+      state.screen = "home";
       openGate({ type: "parents" });
-    } else if (screen === "parents") {
-      state.screen = "parents";
-      render();
     } else {
       render();
     }
@@ -981,6 +987,7 @@
     tapSpell,
     startTrace,
     openGate,
+    closeGate,
     submitGate,
     DATA
   };

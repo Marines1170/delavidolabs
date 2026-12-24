@@ -87,6 +87,17 @@ describe("ABC Rocket Quest phone audit", () => {
     });
   });
 
+  it("ships a non-empty word MP3 for every Level 2 word", () => {
+    const data = loadData();
+    const audioDir = path.join(root, "abc-rocket-quest/audio");
+    data.WORDS.forEach((item) => {
+      const file = path.join(audioDir, `word_${item.word.toLowerCase()}.mp3`);
+      assert.equal(fs.existsSync(file), true, `missing ${file}`);
+      const stat = fs.statSync(file);
+      assert.ok(stat.size > 0, `${file} is empty`);
+    });
+  });
+
   it("includes tracing canvas, rocket parts, and parent progress storage", () => {
     assert.match(appJs, /trace-canvas/);
     assert.match(appJs, /pointerdown/);
@@ -117,7 +128,7 @@ function createMemoryStorage() {
   };
 }
 
-async function loadAbcApp(search) {
+async function loadAbcApp(search, hash) {
   const localStorage = createMemoryStorage();
   const root = {
     innerHTML: "",
@@ -152,7 +163,7 @@ async function loadAbcApp(search) {
   const windowObj = {
     document,
     localStorage,
-    location: { search: search || "" },
+    location: { search: search || "", hash: hash || "" },
     speechSynthesis: null,
     setTimeout,
     clearTimeout,
@@ -315,6 +326,55 @@ describe("Build the Word letter-by-letter", () => {
     assert.doesNotMatch(root.innerHTML, /You built it!/);
     assert.match(root.innerHTML, /Tap letter 1 of 4/);
     assert.ok(app.state.spell.choices.includes("F"));
+  });
+});
+
+describe("Parent Gate URL entry", () => {
+  function assertGateOnHome(app, markup) {
+    assert.equal(app.state.screen, "home");
+    assert.ok(app.state.gate, "Parent Gate should be active");
+    assert.equal(app.state.gate.action.type, "parents");
+    assert.match(markup, /data-testid="parent-gate"/);
+    assert.match(markup, /For Grown-Ups: What is/);
+    assert.match(markup, /ABC Rocket Quest/);
+    assert.doesNotMatch(markup, /data-testid="parent-progress"/);
+    assert.doesNotMatch(markup, /Parent Progress/);
+  }
+
+  it("opens ?screen=parents on home with the Parent Gate, not Parent Progress", async () => {
+    const { app, root } = await loadAbcApp("?screen=parents");
+    assertGateOnHome(app, root.innerHTML);
+
+    app.submitGate(String(app.state.gate.answer + 1));
+    assertGateOnHome(app, root.innerHTML);
+    assert.match(root.innerHTML, /Please try the grown-up question again/);
+
+    app.submitGate(String(app.state.gate.answer));
+    assert.equal(app.state.gate, null);
+    assert.equal(app.state.screen, "parents");
+    assert.match(root.innerHTML, /data-testid="parent-progress"/);
+    assert.match(root.innerHTML, /Parent Progress/);
+    assert.doesNotMatch(root.innerHTML, /data-testid="parent-gate"/);
+  });
+
+  it("returns to home when the Parent Gate from ?screen=parents is cancelled", async () => {
+    const { app, root } = await loadAbcApp("?screen=parents");
+    assertGateOnHome(app, root.innerHTML);
+    app.closeGate();
+    assert.equal(app.state.gate, null);
+    assert.equal(app.state.screen, "home");
+    assert.match(root.innerHTML, /ABC Rocket Quest/);
+    assert.doesNotMatch(root.innerHTML, /data-testid="parent-gate"/);
+    assert.doesNotMatch(root.innerHTML, /data-testid="parent-progress"/);
+    assert.doesNotMatch(root.innerHTML, /Parent Progress/);
+  });
+
+  it("opens #parents behind the Parent Gate the same way as ?screen=parents", async () => {
+    const { app, root } = await loadAbcApp("", "#parents");
+    assertGateOnHome(app, root.innerHTML);
+    app.submitGate(String(app.state.gate.answer));
+    assert.equal(app.state.screen, "parents");
+    assert.match(root.innerHTML, /Parent Progress/);
   });
 });
 
