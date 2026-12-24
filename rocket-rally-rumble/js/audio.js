@@ -5,6 +5,7 @@
     this.ctx = null;
     this.enabled = true;
     this.master = null;
+    this.comp = null;
   }
 
   RumbleAudio.prototype.ensure = function () {
@@ -15,15 +16,22 @@
     const AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return null;
     this.ctx = new AC();
+    this.comp = this.ctx.createDynamicsCompressor();
+    this.comp.threshold.value = -18;
+    this.comp.knee.value = 18;
+    this.comp.ratio.value = 8;
+    this.comp.attack.value = 0.003;
+    this.comp.release.value = 0.18;
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.22;
-    this.master.connect(this.ctx.destination);
+    this.master.gain.value = 0.28;
+    this.master.connect(this.comp);
+    this.comp.connect(this.ctx.destination);
     return this.ctx;
   };
 
   RumbleAudio.prototype.setEnabled = function (on) {
     this.enabled = !!on;
-    if (this.master) this.master.gain.value = this.enabled ? 0.22 : 0;
+    if (this.master) this.master.gain.value = this.enabled ? 0.28 : 0;
   };
 
   RumbleAudio.prototype.tone = function (freq, dur, type, gain, slide) {
@@ -35,7 +43,7 @@
     const g = ctx.createGain();
     osc.type = type || "square";
     osc.frequency.setValueAtTime(freq, t);
-    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slide), t + dur);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + dur);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain || 0.18, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -45,7 +53,7 @@
     osc.stop(t + dur + 0.02);
   };
 
-  RumbleAudio.prototype.noise = function (dur, gain, hp) {
+  RumbleAudio.prototype.noise = function (dur, gain, hp, band) {
     if (!this.enabled) return;
     const ctx = this.ensure();
     if (!ctx) return;
@@ -56,8 +64,14 @@
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const filter = ctx.createBiquadFilter();
-    filter.type = "highpass";
-    filter.frequency.value = hp || 800;
+    if (band) {
+      filter.type = "bandpass";
+      filter.frequency.value = band;
+      filter.Q.value = 0.85;
+    } else {
+      filter.type = "highpass";
+      filter.frequency.value = hp || 800;
+    }
     const g = ctx.createGain();
     g.gain.setValueAtTime(gain || 0.2, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -72,15 +86,29 @@
     this.tone(1320, 0.05, "sawtooth", 0.05, 660);
   };
 
-  RumbleAudio.prototype.shatter = function () {
-    this.tone(620, 0.16, "triangle", 0.16, 1240);
-    this.tone(980, 0.18, "sine", 0.12, 1480);
-    this.noise(0.12, 0.12, 1400);
+  RumbleAudio.prototype.subBoom = function (scale) {
+    const s = scale || 1;
+    this.tone(130, 0.42 * s, "sine", 0.42 * Math.min(1.2, s), 28);
   };
 
-  RumbleAudio.prototype.boom = function () {
+  RumbleAudio.prototype.crystalChime = function () {
+    this.tone(1240, 0.16, "triangle", 0.16, 1860);
+    this.tone(1760, 0.2, "sine", 0.12, 2480);
+    this.tone(2480, 0.14, "triangle", 0.08, 3120);
+  };
+
+  RumbleAudio.prototype.shatter = function () {
+    this.subBoom(1);
+    this.noise(0.22, 0.34, 200, 1400);
+    this.crystalChime();
+    this.tone(620, 0.16, "triangle", 0.16, 1240);
+  };
+
+  RumbleAudio.prototype.boom = function (scale) {
+    const s = scale || 1;
+    this.subBoom(s);
+    this.noise(0.28 * s, 0.38 * Math.min(1.15, s), 180, 900);
     this.tone(140, 0.28, "sawtooth", 0.22, 50);
-    this.noise(0.22, 0.2, 200);
   };
 
   RumbleAudio.prototype.coin = function () {
@@ -121,14 +149,20 @@
     if (event.type === "pew") this.pew();
     else if (event.type === "shatter") {
       this.shatter();
-      if (event.hits) this.boom();
+      if (event.hits) this.boom(1.15);
     } else if (event.type === "coin") this.coin();
     else if (event.type === "shield" || event.type === "hurt") this.thud();
-    else if (event.type === "wave-clear" || event.type === "boss-down") this.fanfare();
-    else if (event.type === "rock-smash") this.boom();
+    else if (event.type === "wave-clear" || event.type === "boss-down") {
+      this.fanfare();
+      if (event.type === "boss-down") this.boom(1.6);
+    } else if (event.type === "rock-smash") this.boom(1.05);
     else if (event.type === "powerup" || event.type === "power-drop") this.coin();
-    else if (event.type === "nova") this.boom();
+    else if (event.type === "nova" || event.type === "mega-bomb") this.boom(1.7);
     else if (event.type === "shield-block") this.thud();
+    else if (event.type === "boom") this.boom(event.scale || 1);
+    else if (event.type === "time-slow") this.tone(420, 0.28, "sine", 0.16, 180);
+    else if (event.type === "rail") this.tone(240, 0.12, "sawtooth", 0.12, 90);
+    else if (event.type === "split") this.shatter();
   };
 
   root.RumbleAudio = RumbleAudio;
