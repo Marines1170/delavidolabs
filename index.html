@@ -35,7 +35,7 @@
     <nav aria-label="Main">
       <a href="./index.html#games" aria-current="page">Games</a>
       <a href="./support.html">Support</a>
-      <a href="./privacy.html">Privacy</a>
+      <a href="./privacy/">Privacy</a>
     </nav>
   </div>
 </header>
@@ -82,17 +82,53 @@
     </div>
     <p class="note">Questions, feedback, or a bug to report? Visit <a href="./support.html">Support</a> or email <a href="mailto:support@delavidolabs.com">support@delavidolabs.com</a>.</p>
   </section>
+
+  <section class="section wrap" id="new-levels" aria-labelledby="signup-title">
+    <div class="signup">
+      <h2 class="section-title" id="signup-title">Get new levels first.</h2>
+      <p class="lead-in">Grown-ups can join the Delavido Labs new levels list for optional announcements. This is separate from support email.</p>
+      <form id="levels-signup" novalidate>
+        <label class="sr-only" for="levels-email" style="position:absolute;left:-9999px">Email address</label>
+        <input id="levels-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Grown-up email" required>
+        <button class="btn" type="submit">Join</button>
+      </form>
+      <p class="error" id="levels-error" role="alert"></p>
+      <p class="hint">Opens your email app to confirm — see <a href="./privacy/">Privacy Policy</a></p>
+    </div>
+  </section>
 </main>
 <footer class="site">
   <div class="wrap foot">
     <div class="brand-line"><img src="./assets/delavido-labs-mark.png" alt="" width="30" height="30"><span>Delavido Labs — Brain &amp; Puzzle Games</span></div>
     <div class="links">
-      <a href="./privacy.html">Privacy Policy</a>
+      <a href="./privacy/">Privacy Policy</a>
       <a href="./support.html">Support</a>
       <a href="mailto:support@delavidolabs.com">support@delavidolabs.com</a>
     </div>
     <div>&copy; 2026 Delavido Labs LLC</div>
   </div>
 </footer>
+<script>
+(function () {
+  var form = document.getElementById("levels-signup");
+  var input = document.getElementById("levels-email");
+  var error = document.getElementById("levels-error");
+  function validEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var email = (input.value || "").trim();
+    if (!validEmail(email)) {
+      error.textContent = "Please enter a grown-up email address.";
+      input.focus();
+      return;
+    }
+    error.textContent = "";
+    var href = "mailto:support@delavidolabs.com?subject=Get%20new%20levels%20first%20(Delavido%20Labs)&body=Please%20add%20" + encodeURIComponent(email) + "%20to%20the%20Delavido%20Labs%20new%20levels%20list.";
+    window.location.href = href;
+  });
+})();
+</script>
 </body>
 </html>

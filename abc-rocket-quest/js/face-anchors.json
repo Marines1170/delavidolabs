@@ -1,0 +1,1242 @@
+{
+  "A": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 39.32,
+          "cy": 28.39,
+          "rx": 5.99,
+          "ry": 6.77
+        },
+        "rightEye": {
+          "cx": 59.64,
+          "cy": 28.39,
+          "rx": 5.99,
+          "ry": 6.77
+        },
+        "mouth": {
+          "cx": 49.35,
+          "cy": 39.71,
+          "rx": 6.12,
+          "ry": 4.56
+        },
+        "bodyColor": "#fa2a1e",
+        "eyelidColor": "#fa2c20"
+      }
+    ]
+  },
+  "B": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 32.81,
+          "cy": 30.6,
+          "rx": 6.77,
+          "ry": 7.68
+        },
+        "rightEye": {
+          "cx": 56.12,
+          "cy": 30.6,
+          "rx": 6.9,
+          "ry": 7.68
+        },
+        "mouth": {
+          "cx": 44.4,
+          "cy": 43.62,
+          "rx": 6.9,
+          "ry": 5.08
+        },
+        "bodyColor": "#fecf04",
+        "eyelidColor": "#fecf04"
+      }
+    ]
+  },
+  "C": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 39.84,
+          "cy": 27.99,
+          "rx": 5.99,
+          "ry": 6.64
+        },
+        "rightEye": {
+          "cx": 60.16,
+          "cy": 27.99,
+          "rx": 5.99,
+          "ry": 6.64
+        },
+        "mouth": {
+          "cx": 49.87,
+          "cy": 39.19,
+          "rx": 5.34,
+          "ry": 3.78
+        },
+        "bodyColor": "#18affd",
+        "eyelidColor": "#26baff"
+      }
+    ]
+  },
+  "D": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 32.42,
+          "cy": 27.99,
+          "rx": 6.64,
+          "ry": 7.42
+        },
+        "rightEye": {
+          "cx": 55.47,
+          "cy": 27.99,
+          "rx": 6.77,
+          "ry": 7.42
+        },
+        "mouth": {
+          "cx": 43.88,
+          "cy": 40.49,
+          "rx": 6.9,
+          "ry": 5.08
+        },
+        "bodyColor": "#fd7403",
+        "eyelidColor": "#fd7603"
+      }
+    ]
+  },
+  "E": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 33.72,
+          "cy": 42.97,
+          "rx": 6.38,
+          "ry": 7.03
+        },
+        "rightEye": {
+          "cx": 57.81,
+          "cy": 43.49,
+          "rx": 6.25,
+          "ry": 7.03
+        },
+        "mouth": {
+          "cx": 45.57,
+          "cy": 54.69,
+          "rx": 5.99,
+          "ry": 4.43
+        },
+        "bodyColor": "#9b36ca",
+        "eyelidColor": "#9f3ace"
+      }
+    ]
+  },
+  "F": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 31.64,
+          "cy": 21.48,
+          "rx": 5.08,
+          "ry": 5.86
+        },
+        "rightEye": {
+          "cx": 48.83,
+          "cy": 21.48,
+          "rx": 5.08,
+          "ry": 5.86
+        },
+        "mouth": {
+          "cx": 40.1,
+          "cy": 31.25,
+          "rx": 5.21,
+          "ry": 3.91
+        },
+        "bodyColor": "#ff719b",
+        "eyelidColor": "#fd739b"
+      }
+    ]
+  },
+  "G": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.15,
+          "cy": 28.52,
+          "rx": 6.38,
+          "ry": 7.16
+        },
+        "rightEye": {
+          "cx": 59.9,
+          "cy": 28.52,
+          "rx": 6.51,
+          "ry": 7.16
+        },
+        "mouth": {
+          "cx": 48.83,
+          "cy": 40.76,
+          "rx": 5.86,
+          "ry": 4.3
+        },
+        "bodyColor": "#3fe3c3",
+        "eyelidColor": "#41e4c5"
+      }
+    ]
+  },
+  "H": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.67,
+          "cy": 45.57,
+          "rx": 5.86,
+          "ry": 6.51
+        },
+        "rightEye": {
+          "cx": 61.2,
+          "cy": 45.57,
+          "rx": 5.99,
+          "ry": 6.51
+        },
+        "mouth": {
+          "cx": 50.0,
+          "cy": 55.21,
+          "rx": 4.95,
+          "ry": 2.86
+        },
+        "bodyColor": "#045de9",
+        "eyelidColor": "#045ce8"
+      }
+    ]
+  },
+  "I": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 42.19,
+          "cy": 35.81,
+          "rx": 4.69,
+          "ry": 5.6
+        },
+        "rightEye": {
+          "cx": 58.2,
+          "cy": 35.81,
+          "rx": 4.82,
+          "ry": 5.6
+        },
+        "mouth": {
+          "cx": 50.13,
+          "cy": 45.31,
+          "rx": 4.82,
+          "ry": 3.65
+        },
+        "bodyColor": "#fe3826",
+        "eyelidColor": "#fd3d2a"
+      }
+    ]
+  },
+  "J": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 50.0,
+          "cy": 30.99,
+          "rx": 5.47,
+          "ry": 6.25
+        },
+        "rightEye": {
+          "cx": 67.97,
+          "cy": 30.99,
+          "rx": 5.47,
+          "ry": 6.25
+        },
+        "mouth": {
+          "cx": 58.98,
+          "cy": 41.54,
+          "rx": 4.82,
+          "ry": 3.52
+        },
+        "bodyColor": "#0ca548",
+        "eyelidColor": "#0ca648"
+      }
+    ]
+  },
+  "K": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 28.26,
+          "cy": 40.1,
+          "rx": 6.38,
+          "ry": 7.29
+        },
+        "rightEye": {
+          "cx": 50.26,
+          "cy": 40.1,
+          "rx": 6.51,
+          "ry": 7.29
+        },
+        "mouth": {
+          "cx": 39.06,
+          "cy": 52.6,
+          "rx": 6.77,
+          "ry": 4.95
+        },
+        "bodyColor": "#be1569",
+        "eyelidColor": "#bf166a"
+      }
+    ]
+  },
+  "L": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 24.61,
+          "cy": 36.33,
+          "rx": 5.34,
+          "ry": 6.12
+        },
+        "rightEye": {
+          "cx": 42.45,
+          "cy": 36.2,
+          "rx": 5.47,
+          "ry": 6.25
+        },
+        "mouth": {
+          "cx": 33.59,
+          "cy": 47.01,
+          "rx": 5.21,
+          "ry": 4.04
+        },
+        "bodyColor": "#ffde0a",
+        "eyelidColor": "#fede0b"
+      }
+    ]
+  },
+  "M": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 35.03,
+          "cy": 38.8,
+          "rx": 7.16,
+          "ry": 8.07
+        },
+        "rightEye": {
+          "cx": 62.37,
+          "cy": 38.8,
+          "rx": 7.16,
+          "ry": 8.07
+        },
+        "mouth": {
+          "cx": 48.83,
+          "cy": 51.82,
+          "rx": 6.64,
+          "ry": 3.91
+        },
+        "bodyColor": "#02e7fe",
+        "eyelidColor": "#03e8ff"
+      }
+    ]
+  },
+  "N": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 36.72,
+          "cy": 40.23,
+          "rx": 7.03,
+          "ry": 7.68
+        },
+        "rightEye": {
+          "cx": 62.37,
+          "cy": 40.23,
+          "rx": 6.9,
+          "ry": 7.68
+        },
+        "mouth": {
+          "cx": 49.35,
+          "cy": 52.99,
+          "rx": 7.42,
+          "ry": 5.34
+        },
+        "bodyColor": "#ff7c10",
+        "eyelidColor": "#fe7b11"
+      }
+    ]
+  },
+  "O": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 37.5,
+          "cy": 27.86,
+          "rx": 6.25,
+          "ry": 7.03
+        },
+        "rightEye": {
+          "cx": 61.46,
+          "cy": 27.86,
+          "rx": 6.25,
+          "ry": 7.03
+        },
+        "mouth": {
+          "cx": 49.48,
+          "cy": 38.67,
+          "rx": 5.47,
+          "ry": 4.04
+        },
+        "bodyColor": "#bd77f2",
+        "eyelidColor": "#c47df4"
+      }
+    ]
+  },
+  "P": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 35.55,
+          "cy": 31.51,
+          "rx": 7.16,
+          "ry": 8.07
+        },
+        "rightEye": {
+          "cx": 59.24,
+          "cy": 31.51,
+          "rx": 7.16,
+          "ry": 8.07
+        },
+        "mouth": {
+          "cx": 47.27,
+          "cy": 45.18,
+          "rx": 7.16,
+          "ry": 5.34
+        },
+        "bodyColor": "#ff5781",
+        "eyelidColor": "#fe5883"
+      }
+    ]
+  },
+  "Q": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 36.59,
+          "cy": 30.34,
+          "rx": 6.64,
+          "ry": 7.42
+        },
+        "rightEye": {
+          "cx": 59.24,
+          "cy": 30.34,
+          "rx": 6.64,
+          "ry": 7.42
+        },
+        "mouth": {
+          "cx": 47.79,
+          "cy": 42.71,
+          "rx": 6.12,
+          "ry": 3.91
+        },
+        "bodyColor": "#0dd6d8",
+        "eyelidColor": "#0bd9d9"
+      }
+    ]
+  },
+  "R": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 33.72,
+          "cy": 30.21,
+          "rx": 7.42,
+          "ry": 8.07
+        },
+        "rightEye": {
+          "cx": 58.46,
+          "cy": 30.21,
+          "rx": 7.42,
+          "ry": 8.07
+        },
+        "mouth": {
+          "cx": 45.83,
+          "cy": 44.01,
+          "rx": 7.55,
+          "ry": 5.47
+        },
+        "bodyColor": "#fa2219",
+        "eyelidColor": "#fd261c"
+      }
+    ]
+  },
+  "S": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.41,
+          "cy": 42.71,
+          "rx": 5.6,
+          "ry": 6.25
+        },
+        "rightEye": {
+          "cx": 59.64,
+          "cy": 44.4,
+          "rx": 5.47,
+          "ry": 6.38
+        },
+        "mouth": {
+          "cx": 48.44,
+          "cy": 53.12,
+          "rx": 5.73,
+          "ry": 4.17
+        },
+        "bodyColor": "#fe9b00",
+        "eyelidColor": "#fda003"
+      }
+    ]
+  },
+  "T": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.67,
+          "cy": 23.05,
+          "rx": 6.64,
+          "ry": 7.42
+        },
+        "rightEye": {
+          "cx": 61.07,
+          "cy": 23.05,
+          "rx": 6.64,
+          "ry": 7.42
+        },
+        "mouth": {
+          "cx": 49.74,
+          "cy": 35.42,
+          "rx": 5.99,
+          "ry": 3.91
+        },
+        "bodyColor": "#015dee",
+        "eyelidColor": "#015cf0"
+      }
+    ]
+  },
+  "U": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 25.52,
+          "cy": 27.86,
+          "rx": 8.33,
+          "ry": 9.64
+        },
+        "rightEye": {
+          "cx": 73.96,
+          "cy": 27.86,
+          "rx": 8.33,
+          "ry": 9.64
+        },
+        "mouth": {
+          "cx": 50.0,
+          "cy": 73.7,
+          "rx": 6.25,
+          "ry": 7.03
+        },
+        "bodyColor": "#4ac519",
+        "eyelidColor": "#9ee909"
+      }
+    ]
+  },
+  "V": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 37.11,
+          "cy": 46.88,
+          "rx": 6.64,
+          "ry": 7.55
+        },
+        "rightEye": {
+          "cx": 61.85,
+          "cy": 46.88,
+          "rx": 6.64,
+          "ry": 7.55
+        },
+        "mouth": {
+          "cx": 49.48,
+          "cy": 59.9,
+          "rx": 6.25,
+          "ry": 4.69
+        },
+        "bodyColor": "#9b3de8",
+        "eyelidColor": "#a043eb"
+      }
+    ]
+  },
+  "W": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 41.02,
+          "cy": 45.18,
+          "rx": 5.34,
+          "ry": 6.12
+        },
+        "rightEye": {
+          "cx": 59.24,
+          "cy": 45.18,
+          "rx": 5.34,
+          "ry": 6.12
+        },
+        "mouth": {
+          "cx": 50.0,
+          "cy": 55.47,
+          "rx": 5.47,
+          "ry": 4.17
+        },
+        "bodyColor": "#fe2d77",
+        "eyelidColor": "#fc2f78"
+      }
+    ]
+  },
+  "X": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.93,
+          "cy": 40.1,
+          "rx": 5.86,
+          "ry": 6.77
+        },
+        "rightEye": {
+          "cx": 59.38,
+          "cy": 40.1,
+          "rx": 5.99,
+          "ry": 6.77
+        },
+        "mouth": {
+          "cx": 49.22,
+          "cy": 51.95,
+          "rx": 5.47,
+          "ry": 4.04
+        },
+        "bodyColor": "#01cbcd",
+        "eyelidColor": "#01cdce"
+      }
+    ]
+  },
+  "Y": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.28,
+          "cy": 37.5,
+          "rx": 5.99,
+          "ry": 6.51
+        },
+        "rightEye": {
+          "cx": 59.9,
+          "cy": 37.5,
+          "rx": 5.99,
+          "ry": 6.51
+        },
+        "mouth": {
+          "cx": 48.96,
+          "cy": 48.7,
+          "rx": 6.25,
+          "ry": 4.43
+        },
+        "bodyColor": "#ffcc01",
+        "eyelidColor": "#fdcc03"
+      }
+    ]
+  },
+  "Z": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.54,
+          "cy": 25.65,
+          "rx": 6.25,
+          "ry": 7.16
+        },
+        "rightEye": {
+          "cx": 60.81,
+          "cy": 25.65,
+          "rx": 6.38,
+          "ry": 7.16
+        },
+        "mouth": {
+          "cx": 49.61,
+          "cy": 37.5,
+          "rx": 5.86,
+          "ry": 3.65
+        },
+        "bodyColor": "#16b0fe",
+        "eyelidColor": "#17b0fe"
+      }
+    ]
+  },
+  "1": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 47.01,
+          "cy": 30.99,
+          "rx": 4.82,
+          "ry": 5.47
+        },
+        "rightEye": {
+          "cx": 63.15,
+          "cy": 30.99,
+          "rx": 4.82,
+          "ry": 5.47
+        },
+        "mouth": {
+          "cx": 54.95,
+          "cy": 40.49,
+          "rx": 4.95,
+          "ry": 3.78
+        },
+        "bodyColor": "#f81e1b",
+        "eyelidColor": "#f9201d"
+      }
+    ]
+  },
+  "2": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.67,
+          "cy": 29.43,
+          "rx": 6.12,
+          "ry": 7.03
+        },
+        "rightEye": {
+          "cx": 60.55,
+          "cy": 29.43,
+          "rx": 6.12,
+          "ry": 7.03
+        },
+        "mouth": {
+          "cx": 49.48,
+          "cy": 41.54,
+          "rx": 5.99,
+          "ry": 4.56
+        },
+        "bodyColor": "#fdd303",
+        "eyelidColor": "#fdd304"
+      }
+    ]
+  },
+  "3": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 39.71,
+          "cy": 23.44,
+          "rx": 5.08,
+          "ry": 5.73
+        },
+        "rightEye": {
+          "cx": 58.72,
+          "cy": 23.44,
+          "rx": 5.08,
+          "ry": 5.73
+        },
+        "mouth": {
+          "cx": 49.35,
+          "cy": 33.46,
+          "rx": 4.82,
+          "ry": 3.52
+        },
+        "bodyColor": "#31bafd",
+        "eyelidColor": "#3cc0fd"
+      }
+    ]
+  },
+  "4": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 44.4,
+          "cy": 33.85,
+          "rx": 5.86,
+          "ry": 6.51
+        },
+        "rightEye": {
+          "cx": 63.93,
+          "cy": 33.72,
+          "rx": 5.86,
+          "ry": 6.64
+        },
+        "mouth": {
+          "cx": 54.17,
+          "cy": 44.92,
+          "rx": 5.73,
+          "ry": 4.3
+        },
+        "bodyColor": "#fe7a04",
+        "eyelidColor": "#fe8007"
+      }
+    ]
+  },
+  "5": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 37.11,
+          "cy": 40.1,
+          "rx": 5.6,
+          "ry": 6.25
+        },
+        "rightEye": {
+          "cx": 56.77,
+          "cy": 39.97,
+          "rx": 5.47,
+          "ry": 6.12
+        },
+        "mouth": {
+          "cx": 46.88,
+          "cy": 50.13,
+          "rx": 4.95,
+          "ry": 3.78
+        },
+        "bodyColor": "#b46cf6",
+        "eyelidColor": "#b36cf4"
+      }
+    ]
+  },
+  "6": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 37.63,
+          "cy": 44.66,
+          "rx": 5.86,
+          "ry": 6.64
+        },
+        "rightEye": {
+          "cx": 59.38,
+          "cy": 44.66,
+          "rx": 5.99,
+          "ry": 6.64
+        },
+        "mouth": {
+          "cx": 48.57,
+          "cy": 55.34,
+          "rx": 6.12,
+          "ry": 4.3
+        },
+        "bodyColor": "#fe65a0",
+        "eyelidColor": "#fd689f"
+      }
+    ]
+  },
+  "7": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 38.41,
+          "cy": 18.88,
+          "rx": 5.6,
+          "ry": 6.12
+        },
+        "rightEye": {
+          "cx": 59.24,
+          "cy": 18.88,
+          "rx": 5.6,
+          "ry": 6.12
+        },
+        "mouth": {
+          "cx": 48.83,
+          "cy": 28.12,
+          "rx": 5.08,
+          "ry": 3.39
+        },
+        "bodyColor": "#07c64a",
+        "eyelidColor": "#15cd50"
+      }
+    ]
+  },
+  "8": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 37.89,
+          "cy": 29.56,
+          "rx": 6.12,
+          "ry": 6.9
+        },
+        "rightEye": {
+          "cx": 59.64,
+          "cy": 29.56,
+          "rx": 6.25,
+          "ry": 6.9
+        },
+        "mouth": {
+          "cx": 48.83,
+          "cy": 41.15,
+          "rx": 5.6,
+          "ry": 3.65
+        },
+        "bodyColor": "#0d7efe",
+        "eyelidColor": "#0e7efe"
+      }
+    ]
+  },
+  "9": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 37.76,
+          "cy": 29.95,
+          "rx": 6.51,
+          "ry": 7.29
+        },
+        "rightEye": {
+          "cx": 59.9,
+          "cy": 29.95,
+          "rx": 6.51,
+          "ry": 7.29
+        },
+        "mouth": {
+          "cx": 48.7,
+          "cy": 42.45,
+          "rx": 6.77,
+          "ry": 4.95
+        },
+        "bodyColor": "#ff5652",
+        "eyelidColor": "#fd5753"
+      }
+    ]
+  },
+  "10": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 57.42,
+          "cy": 39.71,
+          "rx": 6.38,
+          "ry": 7.42
+        },
+        "rightEye": {
+          "cx": 78.52,
+          "cy": 39.71,
+          "rx": 6.38,
+          "ry": 7.42
+        },
+        "mouth": {
+          "cx": 67.84,
+          "cy": 52.6,
+          "rx": 5.6,
+          "ry": 4.69
+        },
+        "bodyColor": "#33f4cd",
+        "eyelidColor": "#30f3cc"
+      }
+    ]
+  },
+  "11": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 25.91,
+          "cy": 40.1,
+          "rx": 5.08,
+          "ry": 6.51
+        },
+        "rightEye": {
+          "cx": 41.02,
+          "cy": 40.1,
+          "rx": 5.08,
+          "ry": 6.51
+        },
+        "mouth": {
+          "cx": 33.59,
+          "cy": 51.82,
+          "rx": 4.43,
+          "ry": 3.91
+        },
+        "bodyColor": "#a0e611",
+        "eyelidColor": "#9fe811"
+      }
+    ]
+  },
+  "12": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 58.98,
+          "cy": 30.6,
+          "rx": 5.6,
+          "ry": 6.38
+        },
+        "rightEye": {
+          "cx": 77.86,
+          "cy": 30.6,
+          "rx": 5.47,
+          "ry": 6.38
+        },
+        "mouth": {
+          "cx": 68.36,
+          "cy": 41.41,
+          "rx": 5.6,
+          "ry": 4.17
+        },
+        "bodyColor": "#e60bb7",
+        "eyelidColor": "#e713b9"
+      }
+    ]
+  },
+  "13": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 58.72,
+          "cy": 31.51,
+          "rx": 5.86,
+          "ry": 6.51
+        },
+        "rightEye": {
+          "cx": 78.26,
+          "cy": 31.51,
+          "rx": 5.86,
+          "ry": 6.51
+        },
+        "mouth": {
+          "cx": 68.49,
+          "cy": 42.45,
+          "rx": 5.99,
+          "ry": 4.43
+        },
+        "bodyColor": "#fa1f1b",
+        "eyelidColor": "#fa231e"
+      }
+    ]
+  },
+  "14": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 22.79,
+          "cy": 43.49,
+          "rx": 3.78,
+          "ry": 4.69
+        },
+        "rightEye": {
+          "cx": 35.29,
+          "cy": 43.36,
+          "rx": 3.78,
+          "ry": 4.56
+        },
+        "mouth": {
+          "cx": 29.17,
+          "cy": 51.82,
+          "rx": 3.65,
+          "ry": 3.12
+        },
+        "bodyColor": "#fdd402",
+        "eyelidColor": "#fcd404"
+      },
+      {
+        "leftEye": {
+          "cx": 58.46,
+          "cy": 45.31,
+          "rx": 5.08,
+          "ry": 5.99
+        },
+        "rightEye": {
+          "cx": 76.69,
+          "cy": 45.31,
+          "rx": 5.08,
+          "ry": 5.99
+        },
+        "mouth": {
+          "cx": 67.19,
+          "cy": 56.64,
+          "rx": 5.47,
+          "ry": 4.3
+        },
+        "bodyColor": "#fdd201",
+        "eyelidColor": "#fcd205"
+      }
+    ]
+  },
+  "15": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 55.34,
+          "cy": 33.07,
+          "rx": 5.6,
+          "ry": 6.25
+        },
+        "rightEye": {
+          "cx": 74.35,
+          "cy": 33.07,
+          "rx": 5.6,
+          "ry": 6.25
+        },
+        "mouth": {
+          "cx": 64.71,
+          "cy": 43.88,
+          "rx": 5.08,
+          "ry": 3.78
+        },
+        "bodyColor": "#35bdfd",
+        "eyelidColor": "#37bdfe"
+      }
+    ]
+  },
+  "16": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 56.64,
+          "cy": 44.01,
+          "rx": 5.34,
+          "ry": 5.99
+        },
+        "rightEye": {
+          "cx": 75.26,
+          "cy": 44.01,
+          "rx": 5.47,
+          "ry": 5.99
+        },
+        "mouth": {
+          "cx": 65.89,
+          "cy": 54.04,
+          "rx": 5.47,
+          "ry": 4.04
+        },
+        "bodyColor": "#fe8002",
+        "eyelidColor": "#fb8004"
+      }
+    ]
+  },
+  "17": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 66.28,
+          "cy": 49.48,
+          "rx": 3.78,
+          "ry": 4.69
+        },
+        "rightEye": {
+          "cx": 78.52,
+          "cy": 49.61,
+          "rx": 4.04,
+          "ry": 4.82
+        },
+        "mouth": {
+          "cx": 72.14,
+          "cy": 58.33,
+          "rx": 3.65,
+          "ry": 2.86
+        },
+        "bodyColor": "#ae64f3",
+        "eyelidColor": "#ae64f2"
+      }
+    ]
+  },
+  "18": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 58.07,
+          "cy": 30.21,
+          "rx": 5.47,
+          "ry": 6.25
+        },
+        "rightEye": {
+          "cx": 76.3,
+          "cy": 30.21,
+          "rx": 5.47,
+          "ry": 6.25
+        },
+        "mouth": {
+          "cx": 67.06,
+          "cy": 41.02,
+          "rx": 5.6,
+          "ry": 4.3
+        },
+        "bodyColor": "#ff72a6",
+        "eyelidColor": "#fe76a8"
+      }
+    ]
+  },
+  "19": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 58.46,
+          "cy": 35.29,
+          "rx": 6.12,
+          "ry": 7.16
+        },
+        "rightEye": {
+          "cx": 78.12,
+          "cy": 35.16,
+          "rx": 6.25,
+          "ry": 7.29
+        },
+        "mouth": {
+          "cx": 68.1,
+          "cy": 47.79,
+          "rx": 5.34,
+          "ry": 4.3
+        },
+        "bodyColor": "#09ce6b",
+        "eyelidColor": "#0ccd6b"
+      }
+    ]
+  },
+  "20": {
+    "faces": [
+      {
+        "leftEye": {
+          "cx": 17.84,
+          "cy": 35.03,
+          "rx": 4.56,
+          "ry": 5.34
+        },
+        "rightEye": {
+          "cx": 33.46,
+          "cy": 35.03,
+          "rx": 4.56,
+          "ry": 5.34
+        },
+        "mouth": {
+          "cx": 25.52,
+          "cy": 43.62,
+          "rx": 3.91,
+          "ry": 2.73
+        },
+        "bodyColor": "#1278fd",
+        "eyelidColor": "#1276fd"
+      },
+      {
+        "leftEye": {
+          "cx": 63.02,
+          "cy": 36.33,
+          "rx": 4.69,
+          "ry": 5.6
+        },
+        "rightEye": {
+          "cx": 79.56,
+          "cy": 36.33,
+          "rx": 4.82,
+          "ry": 5.6
+        },
+        "mouth": {
+          "cx": 71.09,
+          "cy": 45.44,
+          "rx": 4.17,
+          "ry": 2.99
+        },
+        "bodyColor": "#1177fe",
+        "eyelidColor": "#1276fc"
+      }
+    ]
+  }
+}
