@@ -158,8 +158,10 @@ button { cursor: pointer; touch-action: manipulation; }
   40% { transform: scale(1.12); box-shadow: 0 0 22px rgba(255, 246, 194, 0.95); }
   100% { transform: scale(1); box-shadow: 0 0 14px rgba(255, 210, 31, 0.45); }
 }
-.targets-pill {
+.targets-pill,
+.rockets-pill {
   min-width: 92px;
+  max-width: 118px;
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(31, 200, 240, 0.16);
@@ -168,6 +170,8 @@ button { cursor: pointer; touch-action: manipulation; }
   font-size: 0.72rem;
   text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  flex: 0 0 auto;
 }
 .clear-coin {
   margin: 0 0 8px;
