@@ -780,6 +780,7 @@
     return `<section class="title-screen">
       <div class="title-hero">
         <p class="eyebrow">Delavido Labs LLC</p>
+        <img class="title-logo" src="./logo.webp" alt="" width="340" height="118">
         <h1>ABC Rocket Quest</h1>
         <p class="subtitle">Tap a buddy. Hear the letter. Smile!</p>
       </div>

@@ -23,6 +23,7 @@ img,svg{max-width:100%}
 .title-screen,.mode-screen{flex-direction:column;gap:12px;display:flex}
 .title-hero{text-align:center;padding:8px 6px 0}
 .eyebrow{color:#5a4a78;margin:0;font-size:.92rem}
+.title-logo{width:min(100%,340px);height:auto;margin:6px auto 2px;display:block}
 .title-hero h1{letter-spacing:-.03em;color:#ff4d6d;text-shadow:0 4px #fff;margin:4px 0;font-size:clamp(2rem,9vw,3.2rem)}
 .subtitle{margin:0 0 8px;font-size:1.1rem}
 .title-parade{justify-content:center;gap:2px;min-height:78px;margin-top:8px;display:flex;flex-wrap:wrap}
