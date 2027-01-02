@@ -11,6 +11,7 @@ const css = fs.readFileSync(path.join(root, "abc-rocket-quest/css/app.css"), "ut
 const html = fs.readFileSync(path.join(root, "abc-rocket-quest/index.html"), "utf8");
 const privacy = fs.readFileSync(path.join(root, "privacy/index.html"), "utf8");
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const support = fs.readFileSync(path.join(root, "support.html"), "utf8");
 
 function loadData() {
   const context = { window: {} };
@@ -130,6 +131,24 @@ describe("ABC Rocket Quest phone audit", () => {
     assert.doesNotMatch(appJs, /Get new levels first/);
     assert.doesNotMatch(html, /type="email"/);
     assert.doesNotMatch(appJs, /mailto:/);
+  });
+
+  it("keeps Level 1 and Level 2 unlocked by default", () => {
+    assert.match(appJs, /data-level="level1"/);
+    assert.match(appJs, /data-level="level2"/);
+    assert.doesNotMatch(appJs, /data-level="level2"[^>]*disabled/);
+    assert.doesNotMatch(appJs, /levelLocked|levelsLocked|unlockLevel/);
+  });
+
+  it("shows a 2027 copyright on studio and game pages", () => {
+    [home, privacy, support].forEach((page) => {
+      assert.match(page, /data-copy-year>2027</);
+      assert.match(page, /getFullYear\(\)/);
+      assert.doesNotMatch(page, /&copy; 2026 Delavido Labs LLC/);
+    });
+    assert.match(appJs, /getFullYear\(\)/);
+    assert.match(appJs, /Delavido Labs LLC/);
+    assert.match(dataJs, /support\.html/);
   });
 });
 

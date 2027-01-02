@@ -1109,8 +1109,14 @@
     });
   }
 
+  function setCopyYear() {
+    const year = String(new Date().getFullYear());
+    document.querySelectorAll("[data-copy-year]").forEach(function (el) { el.textContent = year; });
+  }
+
   function boot() {
     resize();
+    setCopyYear();
     fillWavePicker();
     refreshStreak();
     bind();
