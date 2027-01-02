@@ -311,7 +311,7 @@ button { cursor: pointer; touch-action: manipulation; }
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
-  max-height: 46vh;
+  max-height: min(62vh, 520px);
   overflow: auto;
   margin: 8px 0;
 }
@@ -331,6 +331,7 @@ button { cursor: pointer; touch-action: manipulation; }
   font-size: 0.82rem;
 }
 .links a { color: var(--cyan); text-decoration: none; }
+.copyright { margin: 10px 0 0; color: var(--muted); font-size: 0.78rem; font-weight: 600; }
 .streak { color: var(--gold); margin: 0 0 8px; }
 .toast {
   position: absolute;

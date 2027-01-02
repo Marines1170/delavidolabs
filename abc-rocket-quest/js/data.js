@@ -102,7 +102,7 @@
   const LINKS = {
     site: "https://delavidolabs.com",
     privacy: "https://delavidolabs.com/privacy/",
-    support: "https://delavidolabs.com/support"
+    support: "https://delavidolabs.com/support.html"
   };
 
   global.ABC_DATA = {

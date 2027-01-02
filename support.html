@@ -121,8 +121,14 @@
       <a href="./support.html">Support</a>
       <a href="mailto:support@delavidolabs.com">support@delavidolabs.com</a>
     </div>
-    <div>&copy; 2026 Delavido Labs LLC</div>
+    <div>&copy; <span data-copy-year>2027</span> Delavido Labs LLC</div>
   </div>
 </footer>
+<script>
+(function () {
+  var year = String(new Date().getFullYear());
+  document.querySelectorAll("[data-copy-year]").forEach(function (el) { el.textContent = year; });
+})();
+</script>
 </body>
 </html>

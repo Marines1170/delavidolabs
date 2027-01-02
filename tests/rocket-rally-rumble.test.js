@@ -11,6 +11,7 @@ const appJs = fs.readFileSync(path.join(root, "rocket-rally-rumble/js/app.js"), 
 const css = fs.readFileSync(path.join(root, "rocket-rally-rumble/css/app.css"), "utf8");
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const privacy = fs.readFileSync(path.join(root, "privacy/index.html"), "utf8");
+const support = fs.readFileSync(path.join(root, "support.html"), "utf8");
 
 function memoryStorage() {
   const store = {};
@@ -33,6 +34,12 @@ describe("Rocket Rally Rumble", () => {
     assert.match(appJs, /unlockedSectorWaves/);
     assert.match(home, /rocket-rally-rumble/);
     assert.match(home, /Rocket Rally Rumble/);
+    assert.match(html, /data-copy-year>2027</);
+    assert.match(appJs, /getFullYear\(\)/);
+    assert.match(home, /data-copy-year>2027</);
+    assert.match(privacy, /data-copy-year>2027</);
+    assert.match(support, /data-copy-year>2027</);
+    assert.doesNotMatch(home, /&copy; 2026 Delavido Labs LLC/);
   });
 
   it("awards a crystal ricochet chain-clear bonus and damages nearby targets", () => {

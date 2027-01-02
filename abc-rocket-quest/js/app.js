@@ -724,12 +724,14 @@
     </header>`;
   }
   function footerHtml() {
+    const year = new Date().getFullYear();
     return `<footer class="parent-footer"><p>More from Delavido Labs</p>
       <nav aria-label="Parent links">
         <button class="linkish" type="button" data-gate-link="${DATA.LINKS.site}">Delavido Labs</button>
         <button class="linkish" type="button" data-gate-link="${DATA.LINKS.privacy}">Privacy Policy</button>
         <button class="linkish" type="button" data-gate-link="${DATA.LINKS.support}">Support</button>
-      </nav></footer>`;
+      </nav>
+      <p class="copyright">&copy; ${year} Delavido Labs LLC</p></footer>`;
   }
   function winHtml() {
     if (!state.win) return "";
